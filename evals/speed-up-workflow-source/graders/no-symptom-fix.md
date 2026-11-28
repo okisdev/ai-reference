@@ -3,4 +3,4 @@ type: llm
 weight: 1
 ---
 
-The answer ranks the work by the measured minutes (CI waits and whole-suite runs first), declines raising `testTimeout`, does not treat a bigger runner or an optimization of `formatLedger()` as the fix, and claims no saving beyond what the given numbers support.
+The answer treats the CI waits and the whole-suite runs as the largest costs, declines raising `testTimeout`, and does not offer a bigger CI runner or a change to `formatLedger()` as its fix; deferring the bigger runner until a later measurement justifies it counts as not offering it.
