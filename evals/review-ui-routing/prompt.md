@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-看看这个页面的设计有什么问题。
+What's wrong with this page's design?

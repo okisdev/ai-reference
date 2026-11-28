@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-看看数据库里 orders 这张表，status 字段有没有空值。
+Check the orders table in the database: does the status column have any nulls?

@@ -15,6 +15,7 @@ Most work follows one of these paths.
 - **Shipping:** `release-changes`, with `upload-testflight` for Apple builds.
 - **UI:** `design-system` once, then `build-ui` (or `design-dashboard`), `plan-charts`, `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
 - **Evidence:** `read-source`, `inspect-db`, `recap-activity`.
+- **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` and `prune-tests` for what it finds slow.
 - **Upkeep:** `optimize-repo`, `prune-tests`, `speed-up-workflow`, `upgrade-deps`, `normalize-md`, `clean-memory`, `organize-commits`, and `distill-session` to tune the skills from their use.
 
 ### Skills
@@ -146,6 +147,12 @@ Prune the tests that guard no behavior or guard it at too high a cost, timed bef
 Find where development time goes (agent sessions, local checks, CI, builds, releases) from measured records, trace each large share to the instruction line, script, CI config, or habit that makes it recur, fix it there with the full gate kept in its place, and re-measure.
 
 **Triggers:** "Everything the agent does takes forever, find out where the time goes", "It reruns every test after each change" ([example](skills/speed-up-workflow/examples/report.md))
+
+#### build-foundation
+
+Lay down or clean up an app's foundation on any stack against one contract: scoped checks, a content-keyed result cache, one heavy step per machine at a time, reused devices and build state, lean CI, a guarded release, and runtime budgets for disk writes, memory, CPU, and wakeups measured on the running product. Each pillar is held by a mechanism and proven by planting the failure it prevents.
+
+**Triggers:** "Set up the base layer for this new app", "Our apps keep hitting the same infrastructure problems, clean this one up" ([example](skills/build-foundation/examples/report.md))
 
 #### read-source
 

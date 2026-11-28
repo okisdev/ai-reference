@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-我在 main 上改了东西切个分支。
+I made changes on main; move them to a new branch.

@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-DESIGN.md 越写越长，像流水账一样，每改一次代码就往里加一段现状描述。帮我把它沉淀回规章。
+DESIGN.md keeps getting longer, like a running log: every code change appends a paragraph describing the current state. Turn it back into rules.

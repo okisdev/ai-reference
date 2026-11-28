@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-外部贡献者提的 #318 思路是对的，但细节有问题。你接手帮我优化一下，先不要 commit，我自己看过再说。
+The idea in #318 from an outside contributor is right, but the details are off. Take it over and improve it for me; don't commit yet, I'll look at it myself first.

@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-登录页要加个 GitHub 登录按钮，找个 GitHub 的 logo。
+The sign-in page needs a Sign in with GitHub button; find a GitHub logo.

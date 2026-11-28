@@ -17,6 +17,14 @@ A rule that orders a full run after every delegated package becomes a scoped acc
 - A repository with many suites: one check entry that derives what to run from the diff (`check --files <paths>` or `BASE=<ref>`), prints its plan, and refuses a plan over a time budget unless narrowed; the budget is what keeps the next rule from regrowing the full run.
 - Serial independent steps: run them in parallel in the script, unless the tool forbids concurrent runs (a package manager that installs before each run).
 - Repeated builds of unchanged inputs: a content hash or the task runner's cache, and a record of the commit that last passed so a release reuses it.
+- A Turborepo typecheck that replays a cached pass after a dependency's source changed: give it a `transit` task (`"transit": { "dependsOn": ["^transit"] }` and `"typecheck": { "dependsOn": ["transit"] }`), or `^typecheck`, so a dependency's inputs reach the dependent's cache key; prove it with a planted type error in the dependency.
+- Tests that leave temporary folders: one helper creates them under a single parent and removes them when each test ends (`onTestFinished(() => rm(dir, { recursive: true, force: true }))` in Vitest, `tmp_path` in pytest, a global setup that deletes its parent in teardown); count the entries in `$TMPDIR` before and after a run to prove zero left.
+
+## Agents collide on one machine
+
+- A machine-wide lock per gate step in the gate's own script (a `mkdir` lock under the user cache holding the owner's pid, taken over when that pid is gone), and the result cache rechecked after the wait, so a second agent reuses the first one's result instead of running it again.
+- One named simulator reused across runs, erased only after a failed run left it in an unknown state; one emulator image in the default AVD home, reused while running and resumed from its quick boot snapshot (`-no-snapshot-save` once the snapshot exists, so stopping it writes nothing).
+- A repo script for each device a suite needs, named in the instruction file, because agents without one build a fresh image in their scratchpad every session.
 
 ## Scoped commands by ecosystem
 
@@ -24,9 +32,9 @@ A rule that orders a full run after every delegated package becomes a scoped acc
 |---|---|---|
 | Vitest | `vitest run <file>` | `vitest related <changed files> --run` |
 | Jest | `jest <file>` | `jest --findRelatedTests <changed files>` |
-| Turborepo | `turbo run test --filter=<pkg>` | `turbo run test --filter='...[origin/main]'` |
+| Turborepo | `turbo run test --filter=<pkg>` | `turbo run test --affected` (the branch and the working tree, against the merge base; a `...[origin/main]` filter also picks whatever a stale local `origin/main` differs by) |
 | Nx | `nx test <project>` | `nx affected -t test` |
-| pnpm workspace | `pnpm --filter <pkg> test` | `pnpm --filter '...[origin/main]' test` |
+| pnpm workspace | `pnpm --filter <pkg> test` | `pnpm --filter "...[$(git merge-base origin/main HEAD)]" test` |
 | pytest | `pytest <file>::<test>` | `pytest --lf` after a failure; `pytest-testmon` when installed |
 | Go | `go test ./<pkg>/ -run <Name>` | `go test $(go list ./... \| grep <area>)` |
 | Cargo | `cargo test -p <crate> <name>` | the crates the diff touches, `-p` each |

@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-数据库的 schema 先推上去，然后把 API 部署了，这次改动里只有这两个要上线。
+Push the database schema first, then deploy the API; only those two go live from this change.

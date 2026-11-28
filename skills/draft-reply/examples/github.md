@@ -7,12 +7,12 @@ The bar for a reply that closes a contribution: it clears because the whole thre
 Findings, shown to the user before the draft (in the user's language):
 
 ````
-我读完了 PR #212 的全部评论和 review,以及作者之前的两个 issue(#148 和 #171)。PR 想加两件事:
+I read every comment and review on PR #212, and the author's two earlier issues (#148 and #171). The PR asks for two things:
 
-1. 给 `tally export` 加 `--xml` 输出:没做。仓库里没有 XML 序列化,也没有对应的 issue 计划。
-2. 导出时保留列顺序:已经做完,在 #190 合并(`export.ts:44` 按 schema 顺序写出)。
+1. `--xml` output for `tally export`: not done. The repository has no XML serializer and no issue plans one.
+2. Keeping column order on export: already done, merged in #190 (`export.ts:44` writes columns in schema order).
 
-#148 当时我们已经回复过(不加第二种导出格式,理由是维护成本),#171 是同一个请求换了说法,还没有回复。按你给的立场(关闭,不计划支持),建议关闭 #212,并在回复里提到 #190 和之前的 #148。
+We already answered #148 (no second export format, because of the maintenance cost), and #171 is the same request reworded, still unanswered. Following your stance (close, not planned), I suggest closing #212 and pointing at #190 and the earlier #148 in the reply.
 ````
 
 The draft, shown unsent:

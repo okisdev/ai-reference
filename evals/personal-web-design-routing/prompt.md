@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-这个网页按我个人的设计风格加一个删除确认弹窗，应该长什么样？
+Add a delete confirmation dialog to this web page in my personal design style. What should it look like?

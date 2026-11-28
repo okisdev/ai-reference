@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-批准这个 PR：https://github.com/acme/widgets/pull/4621
+Approve this PR: https://github.com/acme/widgets/pull/4621

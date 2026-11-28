@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-把这个仓库所有还开着的 issue 和 PR 都看一遍，按批次处理。先给我一份可以一次确认的计划，每批做完再告诉我下一批。
+Go through every open issue and PR in this repository and handle them in batches. First give me a plan I can confirm in one go, and after each batch tell me the next one.

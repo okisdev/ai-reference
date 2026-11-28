@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-每个页面你都自己过一遍，把这些细节问题都找出来然后直接修掉，不要每次都等我指出来。
+Go through every page yourself, find all these detail problems, and fix them directly; don't wait for me to point each one out.

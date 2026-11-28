@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-设置页的样式改完了，打开浏览器看看效果。
+I finished restyling the settings page; open the browser and check how it looks.

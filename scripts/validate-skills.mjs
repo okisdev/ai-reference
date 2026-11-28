@@ -239,6 +239,7 @@ const identicalCopies = [
   ["skills/personal-web-design/references/taste.md", "skills/personal-ios-design/references/taste.md"],
   ["skills/personal-macos-design/references/swift.md", "skills/personal-ios-design/references/swift.md"],
   ["skills/verify-ui/scripts/detail-audit.js", "skills/review-ui/scripts/detail-audit.js"],
+  ["skills/speed-up-workflow/references/fixes.md", "skills/build-foundation/references/fixes.md"],
 ];
 
 for (const [first, second] of identicalCopies) {

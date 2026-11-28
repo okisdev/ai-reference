@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-清理一下这个仓库的项目记忆。
+Clean up this repository's project memory.

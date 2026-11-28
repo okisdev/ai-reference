@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-这个仓库的 markdown 文件经常被更改，每天都在变，像流水账一样，帮我整理成固定的规章。
+The markdown files in this repository change all the time, every day, like a running log. Turn them into fixed rules.

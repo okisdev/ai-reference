@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-把我们几个项目的设计规范整理成一套共享的 design system。
+Turn the design rules from our several projects into one shared design system.

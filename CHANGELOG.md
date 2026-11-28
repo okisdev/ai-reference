@@ -2,6 +2,17 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.61] (2026-11-29)
+
+### Added
+
+- build-foundation lays down or cleans up an app's engineering foundation on any stack against one contract of development pillars (scoped checks, a result cache proven by a planted failure, one heavy step per machine at a time, reused devices and build state, lean CI, a guarded release, instruction files that point at mechanisms) and runtime pillars (measured budgets for disk writes, memory, CPU, and wakeups per state; bounded storage; earned background work; migrated data; quiet failure reporting). It ships `audit.py`, which prints a repository's context and the gaps a match can find; `usage.py`, which samples every process of a running product; and `measure.sh`, which times a command with its disk writes, leftover temporary entries, and load. Stack profiles cover Swift, a Rust core in a native shell, daemon and VM products, Electron, web, published libraries, command line tools and git hooks, Expo, services, Android, and Python.
+
+### Changed
+
+- speed-up-workflow names agents colliding on one machine (concurrent gates, simulator erases, emulator cold boots, scratch build folders) as a source, with the disk's write counter as evidence, and its fixes cover machine-wide locks, device reuse, the Turborepo transit task, and test temporary folders; the affected-packages recipes use `turbo run --affected` and the merge base instead of a stale `origin/main`.
+- Everything in the repository is English: eval prompts paraphrase asks first made in another language, the draft-reply examples show the report to the user in English, and AUTHORING.md states the rule.
+
 ## [0.0.60] (2026-11-28)
 
 ### Added

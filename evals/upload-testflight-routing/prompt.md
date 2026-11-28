@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-帮我发一个 TestFlight 的包，只加 build 号，版本号别动。
+Send a TestFlight build for me; bump only the build number and leave the version alone.

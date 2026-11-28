@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-看看这个 PR 该不该合并：https://github.com/acme/widgets/pull/4512
+Should this PR be merged? https://github.com/acme/widgets/pull/4512

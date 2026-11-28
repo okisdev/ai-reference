@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-测试跑得太久了，看看哪些测试其实没必要，哪些写得太慢或者放错了层。
+The tests take too long. Find which tests we don't need, and which are written too slowly or sit at the wrong layer.
