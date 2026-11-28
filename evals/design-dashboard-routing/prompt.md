@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-设计一下这个 dashboard。
+Design this dashboard.

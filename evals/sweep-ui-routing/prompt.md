@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-这种界面没有设计，还有很多这种界面存在。你全部找一遍，找到没有覆盖到的地方。
+This screen has no design, and there are many more like it. Find them all, everywhere the design hasn't reached.

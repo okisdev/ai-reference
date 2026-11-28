@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-看看哪些可以抽离、解耦、重构。
+See what can be extracted, decoupled, and refactored.

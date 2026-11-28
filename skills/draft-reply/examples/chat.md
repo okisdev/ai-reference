@@ -15,13 +15,13 @@ mira: also does it handle multiple currencies
 The analysis, shown to the user before the draft:
 
 ````
-我读了整个 thread,并对照了代码和 PR。Mira 问的是 PDF 导出做完没有,以及是否支持多币种:
+I read the whole thread and checked it against the code and the PRs. Mira asks whether the PDF export is done, and whether it handles multiple currencies:
 
-- 已完成:单币种发票导出,在 #318 合并,周二已发布(https://github.com/acme/billing/pull/318)。
-- 进行中:多币种,PR #331 还是 draft,汇率取整的测试没过(https://github.com/acme/billing/pull/331)。
-- 未开始:周四给试点客户用的批量导出,没有对应的 issue 或分支。
+- Done: single currency invoice export, merged in #318 and live since Tuesday (https://github.com/acme/billing/pull/318).
+- In progress: multiple currencies; PR #331 is still a draft because the rounding tests fail (https://github.com/acme/billing/pull/331).
+- Not started: the bulk export the pilot customer wants on Thursday; there is no issue or branch for it.
 
-所以对 "做完了吗" 的诚实回答是:单币种做完了,多币种在路上,批量没开始。你没给立场,我的建议是如实说,不承诺日期。
+So the honest answer to "is it done" is: single currency is done, multiple currencies are on the way, bulk has not started. You gave no stance, so I suggest saying exactly that and promising no date.
 ````
 
 The draft, shown unsent:

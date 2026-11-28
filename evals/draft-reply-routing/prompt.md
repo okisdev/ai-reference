@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-帮我给 acme/tally 的 PR 212 写一个关闭的回复,先别发,我看过再说。
+Write a closing reply for PR 212 in acme/tally; don't send it yet, I'll read it first.

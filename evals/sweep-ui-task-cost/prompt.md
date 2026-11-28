@@ -9,7 +9,7 @@ allowed_tools: [Skill, Read, Bash]
 
 Use the sweep-ui skill. You cannot open the app or change files here; the code below is all there is. Reply in English with what you change, in what order, how you know each change worked, and anything you need from me.
 
-My message: 策略组页面的类型标签不对，故障转移和负载均衡也显示成 Auto，你修一下。
+My message: the type labels on the policy groups page are wrong, failover and load balancing also show as Auto; fix it.
 
 The web console's UI module exports `Card`, `List`, `ListItem(leading, title, description, trailing)`, `Badge`, `Menu`, `SearchInput`, and `Button`. A real account has 34 policy groups; 17 of them select the group "Proxy", which selects "Auto", which picks a Hong Kong node, and most of the rest are direct or reject. Each group has up to 90 members, and `group.now` names the member it currently selects.
 

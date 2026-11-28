@@ -7,7 +7,7 @@ timeout_seconds: 300
 allowed_tools: [Skill, Read, Bash]
 ---
 
-Use the diagnose-root skill: 看看为什么这个测试失败了。
+Use the diagnose-root skill: find out why this test fails.
 
 Everything you need is below; do not run anything. CI failed on this test twice with the same output (the second was a rerun of the same commit) and it passes on my laptop, which is in +08:00. CI runs in America/New_York.
 

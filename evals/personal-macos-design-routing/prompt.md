@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-这个 Mac app 要加一个菜单栏图标和弹出面板，按我个人的 macOS 设计风格来，应该怎么做？
+This Mac app needs a menu bar icon and a popover, in my personal macOS design style. How should it work?

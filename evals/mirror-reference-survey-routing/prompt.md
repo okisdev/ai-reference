@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-看看这个仓库 https://github.com/example-org/widget-kit ，我们能从它里面学到什么？哪些值得借鉴，哪些不适合我们？
+Look at this repository, https://github.com/example-org/widget-kit. What can we learn from it? What is worth adopting, and what doesn't fit us?

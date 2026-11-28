@@ -55,8 +55,8 @@ Every skill obeys these.
 - Naming: `verb-noun`, imperative, reads like the `/command` it becomes (`create-pr`, `verify-pr`, `ship-pr`).
 - Register: in-repo formal. Sentence case, no em-dashes or en-dashes as punctuation, no hard wrapping of prose.
 - Quote a `description` that contains `: `, or rephrase the colon to a period or semicolon, because `npx skills` silently skips a skill whose frontmatter does not parse; `validate-skills.mjs` fails on it.
-- A `description` leads with the job in the user's own words, not with the skill's mechanism, and is written in English; a phrase in another language goes in only when a routing eval in that language fails without it.
-- Skill text is English. A `(seen: ...)` clause paraphrases a report made in another language instead of quoting it, and examples are written in English; another language appears only where a skill needs the exact string. Eval prompts keep the language users type, because they test that those asks still route.
+- A `description` leads with the job in the user's own words, not with the skill's mechanism, and is written in English.
+- Everything in this repository is English, because it is public: skill text, references, examples, eval prompts and graders, scripts, and docs. A `(seen: ...)` clause or an eval prompt paraphrases an ask made in another language in English, keeping its everyday wording; another language appears only where code needs the exact string (a UI label a script matches, a fixture that tests wide characters).
 - A step that drives an outside tool names the operation it needs and takes the tool from those the session exposes; vendor tool names live in a reference table beside each tool's traps, never in a Process step, because tools differ across machines and change over time.
 - Context probes must be portable to macOS bash 3.2: a `case` pattern inside `$()` needs a leading `(`.
 - Every Context probe exits 0 in every environment (end a fallible one with `cmd 2>/dev/null || echo "(none)"`, or `out=$(...); echo "${out:-(none)}"` after a pipeline), because Claude Code refuses to load a skill when a probe exits non-zero; `scripts/check-probes.py` asserts it.

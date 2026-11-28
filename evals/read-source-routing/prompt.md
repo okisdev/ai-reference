@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-结合 zod 的源代码看看，z.coerce.boolean() 解析字符串 "false" 会得到什么。
+Using zod's source code, what does z.coerce.boolean() return for the string "false"?

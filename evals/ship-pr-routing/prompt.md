@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-这个分支上的改动做完了，走流程。
+The changes on this branch are done; run the flow.

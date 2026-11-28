@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-看看我们最近 skills 的使用情况。
+Look at how our skills have been used lately.

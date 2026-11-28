@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-这个仓库的 CLAUDE.md 太长了，帮我整理成 AGENTS.md。
+This repository's CLAUDE.md is too long; turn it into an AGENTS.md.

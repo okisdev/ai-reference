@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-记住这个：staging 数据库每周日凌晨会被平台组重置，别在上面留长期测试数据。
+Remember this: the platform team resets the staging database every Sunday early morning, so don't leave long-lived test data on it.

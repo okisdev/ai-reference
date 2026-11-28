@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-按照我们的设计重新做一下设置页。
+Redo the settings page following our design.

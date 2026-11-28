@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-这个分支的改动都提交好了，帮我开个 PR。
+Everything on this branch is committed; open a PR for me.

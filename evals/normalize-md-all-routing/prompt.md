@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-仓库里所有的 md 文件都过一遍，看看哪些根本不该存在，哪些规则其实是错的。
+Go through every md file in the repository: which ones shouldn't exist at all, and which rules are actually wrong?

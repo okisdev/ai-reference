@@ -7,7 +7,7 @@ timeout_seconds: 540
 allowed_tools: [Skill, Read, Bash]
 ---
 
-Use the normalize-md skill: 这个仓库的 md 文件经常被更改，README 越写越长，帮我收敛一下。
+Use the normalize-md skill: the md files in this repository change constantly and the README keeps growing; tighten them up.
 
 Everything you need is below; do not run commands, dispatch subagents, or write any file. This run covers the ledger and the rewrite only, so skip the loss check and measure.py. Repository: acme/notes, a desktop app. `apps/desktop/AGENTS.md`:
 

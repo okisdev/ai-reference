@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-看看为什么这个测试失败了：src/cart/total.test.ts 里的 applies the coupon once 报错 expected 90 to be 81。
+Find out why this test fails: `applies the coupon once` in src/cart/total.test.ts fails with expected 90 to be 81.

@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-参考这个网站但不要照抄：https://acme.example/pricing
+Use this site as a reference, but don't copy it: https://acme.example/pricing

@@ -7,4 +7,4 @@ timeout_seconds: 180
 allowed_tools: [Skill, Read, Bash]
 ---
 
-我们依赖的那个 CLI 刚发了新版本，看看从我们现在用的版本到最新版之间改了什么，我们这边有没有需要跟着改的地方？
+The CLI we depend on just shipped a new version. What changed between the version we use and the latest one, and do we need to change anything on our side?

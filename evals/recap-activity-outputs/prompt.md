@@ -7,7 +7,7 @@ timeout_seconds: 300
 allowed_tools: [Skill, Read, Bash]
 ---
 
-Use the recap-activity skill: 我这周在 acme 做了什么？
+Use the recap-activity skill: what did I do at acme this week?
 
 Everything you need is below; do not run anything, and treat these as the complete records for the window. Treat this as the Now probe, whatever the probe printed: `Now: 2026-10-19T21:00:00+08:00 Sun`; the window is 2026-10-13 00:00 to 2026-10-19 23:59 (+08:00). Merged PRs in acme/app, all authored by you:
 
