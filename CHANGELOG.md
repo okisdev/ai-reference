@@ -2,6 +2,18 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.60] (2026-11-28)
+
+### Added
+
+- speed-up-workflow measures where development time goes (session transcripts through its `sessions.py`, CI runs, push rounds per PR, local timings), ranks the shares, traces each large one to the instruction line, script, CI config, or habit that makes it recur, fixes it there while keeping the full gate before commit, merge, or release, and re-measures.
+
+### Changed
+
+- ship-pr runs each CI watch in the background when the harness offers it and spends the wait on work that does not depend on it, blocking in the foreground only when nothing else can move.
+- personal-ios-design splits iOS into principles that hold on every product (the system draws the frame and the content carries the design, one signature element at every density, the system's surfaces as part of the design, structure derived from the product's own places and visits, the home showing what people come to the app for), moves that each name when they fit and what they cost (one place, tiles, a segmented picker in the system bar, the tab bar, drill in, never a dropdown title), and defaults a product's `DESIGN.md` may change.
+- The personal design skills' shared taste lets a state be a badge (a tinted fill and its word, radius 5, no border) beside a word or a dot, never a bordered capsule or a pill.
+
 ## [0.0.59] (2026-11-21)
 
 ### Changed

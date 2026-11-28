@@ -51,7 +51,7 @@ What the Swift apps share beyond [taste.md](taste.md): a native row and control 
 
 ## Platforms
 - **SwiftUI**: one Swift package per app; a token drawn app takes its token tables, a system drawn app takes only system styles and its `AccentColor`; localized strings go through `LocalizedStringResource` in a package.
-- **iOS**: native navigation and system controls replace principles 4 and 13 of taste.md; a fixed length beside text scales with `@ScaledMetric`.
+- **iOS**: the page draws its own header and controls and the platform adds behavior inside them, as ios.md says; a fixed length beside text scales with `@ScaledMetric`.
 
 ## Before calling a surface done
 - It is drawn one way, system or tokens, and names which.
