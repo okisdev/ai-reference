@@ -15,7 +15,7 @@ Most work follows one of these paths.
 - **Shipping:** `release-changes`, with `upload-testflight` for Apple builds.
 - **UI:** `design-system` once, then `build-ui` (or `design-dashboard`), `plan-charts`, `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
 - **Evidence:** `read-source`, `inspect-db`, `recap-activity`.
-- **Upkeep:** `optimize-repo`, `prune-tests`, `upgrade-deps`, `normalize-md`, `clean-memory`, `organize-commits`, and `distill-session` to tune the skills from their use.
+- **Upkeep:** `optimize-repo`, `prune-tests`, `speed-up-workflow`, `upgrade-deps`, `normalize-md`, `clean-memory`, `organize-commits`, and `distill-session` to tune the skills from their use.
 
 ### Skills
 
@@ -140,6 +140,12 @@ Run the standing optimization pass: read the scope's idiom, strip comments and d
 Prune the tests that guard no behavior or guard it at too high a cost, timed before and after, with what still guards each deletion and a check that stops the pattern at write time.
 
 **Triggers:** "The tests take forever, see which ones we don't need", "Our e2e suite is bloated and flaky" ([example](skills/prune-tests/examples/pass.md))
+
+#### speed-up-workflow
+
+Find where development time goes (agent sessions, local checks, CI, builds, releases) from measured records, trace each large share to the instruction line, script, CI config, or habit that makes it recur, fix it there with the full gate kept in its place, and re-measure.
+
+**Triggers:** "Everything the agent does takes forever, find out where the time goes", "It reruns every test after each change" ([example](skills/speed-up-workflow/examples/report.md))
 
 #### read-source
 
