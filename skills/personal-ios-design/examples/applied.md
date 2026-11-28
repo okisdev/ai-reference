@@ -9,7 +9,7 @@ The bar: the product's structure is derived from its own places before any move 
 > Places, from the code: Notes (what did I write; daily), Habits (am I keeping my streaks; daily), Settings (how the app behaves; now and then), Export (once).
 >
 > - Notes and Habits are both daily with equal weight, so a segmented picker in the system bar's principal slot switches them (ios.md, Moves: switching places); a tab bar was weighed and dropped, since two places do not pay for a permanent band.
-> - The title, the gear and search are the system's own bar, toolbar button and bottom search field; Paper draws nothing above the content (ios.md, Principle 1; Moves: header).
+> - The title, the gear and search are the system's own bar, toolbar button and bottom search field; the app draws nothing above the content (ios.md, Principle 1; Moves: header).
 > - Settings and Export open from the gear as a sheet with the system title and close button, Export a row inside it (ios.md, Principle 7; Moves: settings).
 > - The note is the signature element: one anatomy as a row, a context menu preview and a widget (ios.md, Principles 2 and 3).
 > - Notes are a long list of one kind, so rows on the ground with inset hairlines; text at Dynamic Type styles (ios.md, Moves: lists; Defaults).
