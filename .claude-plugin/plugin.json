@@ -1,7 +1,7 @@
 {
   "name": "okisdev",
   "description": "Personal skills collection by okisdev",
-  "version": "0.0.60",
+  "version": "0.0.61",
   "author": {
     "name": "okisdev"
   },
@@ -27,6 +27,7 @@
     "./skills/optimize-repo",
     "./skills/prune-tests",
     "./skills/speed-up-workflow",
+    "./skills/build-foundation",
     "./skills/read-source",
     "./skills/inspect-db",
     "./skills/diagnose-root",
