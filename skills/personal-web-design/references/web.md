@@ -16,7 +16,8 @@ What the web adds to [taste.md](taste.md). A product's `DESIGN.md` overrides bot
 - Radius 8 on controls, rows and cards and 12 on floating surfaces (Tailwind: `--radius-md` 8 and `--radius-lg` 12, so `rounded-md` and `rounded-lg` carry them, never the default 6); badges 5; fully round only for dots, avatars, radios and tracks.
 - An interactive surface's edge is a 1 pixel ring or border in `--border`, so a focus ring replaces it without shifting layout; focus shows only on `:focus-visible`.
 - The page never moves on its own while scrolling: the root takes `overscroll-behavior: none` so the window does not rubber band past its top or bottom and drag the sidebar and top bar with it, and `scrollbar-gutter: stable` so content does not shift sideways when a page grows long enough to scroll.
-- A sticky top bar may be translucent (the background at 80 to 88 percent with a backdrop blur); nothing else blurs.
+- A sticky top bar may be translucent: the background at 80 percent, 60 percent where `backdrop-filter` is supported, with a backdrop blur; nothing else blurs.
+- The sidebar and a detail rail are resizable from their inner edge within a clamp (sidebar 208 to 360, default 232; rail 256 to 480, default 320), and the width is kept in a cookie read on the server into a CSS variable, so a reload draws the chosen width in the first frame instead of jumping to it.
 - Scrollbars are thin and drawn in the ink at low alpha (`scrollbar-width: thin`, `scrollbar-color`); a horizontal strip of tabs or chips hides its scrollbar, and a scrolling pane keeps a stable gutter so content never shifts when the bar appears.
 
 ## Components
