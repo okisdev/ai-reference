@@ -38,7 +38,6 @@ Challenge every markdown file in scope, delete or propose deleting the ones with
 - User-level instruction files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`) stay out of a repository or home-directory scope, because every harness loads them in every repository; when the user names one, only its lines are challenged for truth, need, and cost under the file's own stated constraints, and the template, CLAUDE.md retirement, and coverage never apply (seen: an explicit ask to tidy the global file met a rule that put it out of scope).
 - Narrative never flows back into an instruction file from memory or a session, while a rule does and then leaves memory; content crosses between README and AGENTS.md only by reader, and neither keeps the other's copy beyond one pointer line.
 - A size target is never met by cutting a rule; a rule leaves only through its ledger row, and overflow is reported.
-- A placeholder never survives because it might come back; the switch lands in the same pass when one exists, and the marker is reported when none does.
 - A new file with nothing to say is never created; absence is the valid outcome.
 - No new dependency; the measure script stays Python 3 standard library.
 - Edit markdown files with the editing tool, never a script or heredoc, because the doc hook sees only the editing tool's writes (seen: two AGENTS.md files were appended through a Python heredoc that no hook saw).

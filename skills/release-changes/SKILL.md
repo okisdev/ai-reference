@@ -32,5 +32,4 @@ Uncommitted changes: !`out=$(git status --short 2>/dev/null | head -5); echo "${
 ### Rules
 
 - Production data is never changed by a step the plan did not show, and never destructively without the user's go in this conversation.
-- A target that CI deploys is never deployed by hand alongside it.
 - Secret values never appear in commands echoed to the report, logs, or files.
