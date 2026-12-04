@@ -80,12 +80,13 @@ Verify the PR multi-dimensionally (claim-driven and necessity-driven, not opinio
 
      When another open PR covers the same ground, judge both on the step 4 dimensions and name which one lands and what to take from the other, with no hedged second recommendation (seen: "merge after fixes, though closing costs nothing" handed the decision back to the user).
    - **Merge readiness**, separate from the quality verdict: note any operational blocker that still gates the actual merge even when the recommendation is Merge as-is, namely a pending check or unposted review, a human's `CHANGES_REQUESTED`, or unresolved review threads (step 6). Point to `/verify-pr-comments` for working through the threads.
-   - **Optional follow-ups**, bulleted Polish items the author can take or leave and Pre-existing gaps, each gap marked fold in (with `file:line` and the concrete change) or follow-up issue (with the part of the fold-in test it fails). Propose opening an issue only for the latter.
+   - **Optional follow-ups**, bulleted Polish items the author can take or leave and Pre-existing gaps, each gap marked fold in (with `file:line` and the concrete change) or follow-up issue (with the part of the fold-in test it fails). Propose opening an issue only for the latter. Leave the section out when it has no item, as any section with nothing in it.
    - **Verified head**, the `headRefOid` this pass judged and the `baseRefOid` it was judged against, the head given as the `--since` value the next pass should use. The recommendation above is good for that pair and no other.
 
 ### Rules
 
 - A recommendation binds to the head SHA it was computed on. Commits pushed after it are unverified however small they look, and green CI on them substitutes for nothing, since CI proves the tree builds and says nothing about the dimensions in step 4; re-run with `--since <that sha>`.
+- Every `file:line` in the report comes from a command that printed it in this run (`grep -n`, `nl -ba`, a diff hunk header counted forward), never from memory, and the text to post carries no local paths, sandbox notes, or narration of the run; put those in a note to the user above it (seen: blind review runs cited `redirect.js:9` for a change on line 6 and pasted sandbox paths into the review text).
 - An inaccurate `Closes #X` (scope, files, or behavior the diff does not ship) is a finding even when the shipped code works.
 - This skill is read-only analysis; do not modify files (fixes happen in a follow-up step or a separate skill invocation). The one exception is step 4's throwaway repro worktree: check out the PR, run it against the real code, then remove the worktree. Never commit, never push to the PR.
 - Use the same language as the user's input when reporting.

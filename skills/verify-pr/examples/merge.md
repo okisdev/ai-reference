@@ -21,6 +21,4 @@ The bar for a clean pass: necessity argued from the failure that happened, the f
 
 **Merge readiness**: nothing pending; no review threads; no required approvals.
 
-**Optional follow-ups**: none.
-
 **Verified head**: `5f15daaa352054d6afceac89117d0f631f91a05d` against base `0ff1f9ef49b2de9e50ebd8b8cdce1e82e7b60977`.
