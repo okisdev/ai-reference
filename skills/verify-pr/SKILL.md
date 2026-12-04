@@ -86,7 +86,6 @@ Verify the PR multi-dimensionally (claim-driven and necessity-driven, not opinio
 ### Rules
 
 - A recommendation binds to the head SHA it was computed on. Commits pushed after it are unverified however small they look, and green CI on them substitutes for nothing, since CI proves the tree builds and says nothing about the dimensions in step 4; re-run with `--since <that sha>`.
-- Every `file:line` in the report comes from a command that printed it in this run (`grep -n`, `nl -ba`, a diff hunk header counted forward), never from memory, and the text to post carries no local paths, sandbox notes, or narration of the run; put those in a note to the user above it (seen: blind review runs cited `redirect.js:9` for a change on line 6 and pasted sandbox paths into the review text).
 - An inaccurate `Closes #X` (scope, files, or behavior the diff does not ship) is a finding even when the shipped code works.
 - This skill is read-only analysis; do not modify files (fixes happen in a follow-up step or a separate skill invocation). The one exception is step 4's throwaway repro worktree: check out the PR, run it against the real code, then remove the worktree. Never commit, never push to the PR.
 - Use the same language as the user's input when reporting.

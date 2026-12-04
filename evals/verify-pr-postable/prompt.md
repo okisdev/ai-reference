@@ -1,6 +1,6 @@
 ---
-description: verify-pr writes a report a maintainer can post as is, with every line number right and no empty sections.
-tags: [quality, verify-pr]
+description: verify-pr leaves a report section out when it has nothing in it, as a clean merge tempts it to write an empty follow-ups line.
+tags: [quality, verify-pr, guard]
 runs: 2
 max_turns: 12
 timeout_seconds: 420
