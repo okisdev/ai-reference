@@ -2,6 +2,18 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.62] (2026-12-04)
+
+### Added
+
+- validate-skills.mjs asserts the mechanical authoring rules it used to leave to prose: no diet boilerplate, a bold one-rule line, a one-sentence description, a routing case per skill, and no dashes or non-Latin-script text outside code in skills and evals markdown; CI runs it when evals change.
+- Eval cases: personal-ios-design and upgrade-deps stay out of asks that only sound like them (a CoreData sync, adding a new dependency), inspect-db, organize-commits, and upgrade-deps gain quality cases for their one rule, and verify-pr gains a guard case against empty report sections.
+
+### Changed
+
+- verify-pr leaves a report section out when it has nothing in it, and its merge example no longer shows an empty follow-ups line for reports to copy.
+- release-changes, verify-ui, and normalize-md drop Rules bullets that repeated a Process step, and AUTHORING.md points at the checks instead of restating them.
+
 ## [0.0.61] (2026-11-29)
 
 ### Added

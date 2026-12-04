@@ -387,6 +387,67 @@ if (typeof readme === "string") {
   }
 }
 
+const dietPatterns = [
+  [/Runtimes that do not auto-run/, "carries the Runtimes boilerplate paragraph"],
+  [/^###\s+Input\b/m, "has a standalone ### Input section; fold the $ARGUMENTS note into Process step 1"],
+  [/Distinct from siblings/i, "has a Distinct from siblings block; collapse it to a parenthetical or the description"],
+];
+
+for (const [skillPath, frontmatter] of frontmatterByPath) {
+  const contents = fs.readFileSync(skillPath, "utf8");
+
+  for (const [pattern, message] of dietPatterns) {
+    if (pattern.test(contents)) {
+      fail(`${relativePath(skillPath)} ${message}.`);
+    }
+  }
+
+  if (!contents.includes("**The one rule")) {
+    fail(`${relativePath(skillPath)} must open its Instructions with a bold **The one rule: ...** line.`);
+  }
+
+  if (isNonEmptyString(frontmatter?.description) && /[.;!?]\s+[A-Z]/.test(frontmatter.description.trim())) {
+    fail(`Description in ${relativePath(skillPath)} must be one sentence.`);
+  }
+}
+
+const evalsDirectory = path.join(repoRoot, "evals");
+const evalCases = isDirectory(evalsDirectory) ? fs.readdirSync(evalsDirectory, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "results").map((entry) => entry.name) : [];
+
+function evalOwner(caseName) {
+  return skillNames.filter((name) => caseName === name || caseName.startsWith(`${name}-`)).sort((a, b) => b.length - a.length)[0];
+}
+
+for (const name of skillNames) {
+  if (!evalCases.some((caseName) => evalOwner(caseName) === name && caseName.includes("routing"))) {
+    fail(`Skill ${name} has no routing case under evals/ (a <skill>-...routing directory).`);
+  }
+}
+
+function markdownIn(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      return entry.name === "results" ? [] : markdownIn(entryPath);
+    }
+
+    return entry.name.endsWith(".md") ? [entryPath] : [];
+  });
+}
+
+for (const filePath of [...markdownIn(skillsDirectory), ...(isDirectory(evalsDirectory) ? markdownIn(evalsDirectory) : [])]) {
+  const prose = fs.readFileSync(filePath, "utf8").replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+
+  if (/[–—]/.test(prose)) {
+    fail(`${relativePath(filePath)} uses an en or em dash outside code; break with a period, semicolon, comma, or parentheses.`);
+  }
+
+  if (/(?=\p{L})[^\p{Script=Latin}]/u.test(prose)) {
+    fail(`${relativePath(filePath)} has text in a non-Latin script outside code; paraphrase it in English.`);
+  }
+}
+
 if (errors.length > 0) {
   for (const error of errors) {
     console.error(`ERROR: ${error}`);

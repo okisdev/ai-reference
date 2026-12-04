@@ -33,7 +33,6 @@ Verify the claimed visual state in a real rendered browser with a screenshot or 
 
 ### Rules
 
-- Never `pkill`, `killall`, or kill by process name. Use only the exact PID recorded at startup, and only for a server this skill started.
 - Never add Playwright or another browser dependency to the project just for this verification; use what is installed or the session's browser tools.
 - Never inject DOM or app state to produce the state under test; drive the UI the way a user would, and use state inspection only to confirm what was observed. The preview of step 6 is the one exception, and it is evidence of the new build on real data, never of what the deployed page renders. A script that dispatches an event (a wheel, drag, or key event) is injection too, so a gesture the browser tool cannot perform is reported as not checked (seen: a failed drag was replaced by a scripted wheel event and the zoom was reported as checked).
 - In a workspace showing personal or customer data, do not save screenshots or snapshots without the user's agreement.

@@ -35,13 +35,11 @@ Two parts set the quality bar, and every skill whose output a person reads carri
 
 Every skill obeys these.
 
-1. No `Runtimes that do not auto-run...` boilerplate paragraph. Claude Code always runs the `!` probes; keep the probe lines, drop the explanation.
-2. No standalone `### Input` section. Fold the `$ARGUMENTS` note as a parenthetical into Process step 1.
-3. No `Distinct from siblings` block. Collapse it to one parenthetical on the opening line, or put it in the description.
-4. The `description` is one tight sentence, a routing signal rather than instructions the run follows, never a process summary.
-5. The `Rules` section keeps only additive safety guards. Delete any bullet that restates a Process step.
-6. Imperative, with the fault that taught the rule. State what to do and cut generic rationale; when a rule came from a real failure, end it with `(seen: <the failure, in the words that reported it>)`, one clause and no story, because a rule that carries the fault that taught it is followed more reliably than the rule alone.
-7. Prefer flat numbered or bulleted lists. Each `###` sub-heading costs two lines.
+1. `validate-skills.mjs` fails on boilerplate (a "Runtimes that do not auto-run" paragraph, a standalone `### Input`, a Distinct from siblings block), on a missing `**The one rule` line, and on a description of more than one sentence.
+2. The `description` is a routing signal rather than instructions the run follows, never a process summary.
+3. The `Rules` section keeps only additive safety guards. Delete any bullet that restates a Process step.
+4. Imperative, with the fault that taught the rule. State what to do and cut generic rationale; when a rule came from a real failure, end it with `(seen: <the failure, in the words that reported it>)`, one clause and no story, because a rule that carries the fault that taught it is followed more reliably than the rule alone.
+5. Prefer flat numbered or bulleted lists. Each `###` sub-heading costs two lines.
 
 ## Rigor over line count
 
@@ -53,15 +51,15 @@ Every skill obeys these.
 ## Conventions
 
 - Naming: `verb-noun`, imperative, reads like the `/command` it becomes (`create-pr`, `verify-pr`, `ship-pr`).
-- Register: in-repo formal. Sentence case, no em-dashes or en-dashes as punctuation, no hard wrapping of prose.
-- Quote a `description` that contains `: `, or rephrase the colon to a period or semicolon, because `npx skills` silently skips a skill whose frontmatter does not parse; `validate-skills.mjs` fails on it.
+- Register: in-repo formal. Sentence case, no hard wrapping of prose; `validate-skills.mjs` fails on an en or em dash outside code.
+- Quote a `description` that contains `: `, or rephrase the colon to a period or semicolon; `validate-skills.mjs` fails on frontmatter that does not parse.
 - A `description` leads with the job in the user's own words, not with the skill's mechanism, and is written in English.
-- Everything in this repository is English, because it is public: skill text, references, examples, eval prompts and graders, scripts, and docs. A `(seen: ...)` clause or an eval prompt paraphrases an ask made in another language in English, keeping its everyday wording; another language appears only where code needs the exact string (a UI label a script matches, a fixture that tests wide characters).
+- Everything in this repository is English, because it is public: skill text, references, examples, eval prompts and graders, scripts, and docs. A `(seen: ...)` clause or an eval prompt paraphrases an ask made in another language in English, keeping its everyday wording; another language appears only where code needs the exact string (a UI label a script matches, a fixture that tests wide characters). `validate-skills.mjs` fails on text in a non-Latin script outside code in `skills/` and `evals/` markdown.
 - A step that drives an outside tool names the operation it needs and takes the tool from those the session exposes; vendor tool names live in a reference table beside each tool's traps, never in a Process step, because tools differ across machines and change over time.
 - Context probes must be portable to macOS bash 3.2: a `case` pattern inside `$()` needs a leading `(`.
-- Every Context probe exits 0 in every environment (end a fallible one with `cmd 2>/dev/null || echo "(none)"`, or `out=$(...); echo "${out:-(none)}"` after a pipeline), because Claude Code refuses to load a skill when a probe exits non-zero; `scripts/check-probes.py` asserts it.
+- Every Context probe exits 0 in every environment (end a fallible one with `cmd 2>/dev/null || echo "(none)"`, or `out=$(...); echo "${out:-(none)}"` after a pipeline); `scripts/check-probes.py` asserts it.
 - A skill that can run longer than a few minutes sizes the job first: it tells the user the size and a time estimate before starting, runs `date` at each step, and reports when a step runs past twice its share.
-- Context probes never use positional parameters, awk fields included, because Claude Code substitutes `$N` before the shell runs; `validate-skills.mjs` fails on them, so parse `$ARGUMENTS` in the Process.
+- Context probes never use positional parameters, awk fields included; parse `$ARGUMENTS` in the Process. `validate-skills.mjs` fails on them.
 - A piped check keeps its exit status with `set -o pipefail`, because `cmd | tail` reports tail's success.
 - A step that waits on an external process states a heartbeat (a visible status line per tick plus a liveness recheck) and a wall-clock budget with its expiry action (keep waiting through the expected window, drop only an item gone quiet well past it, surface failures as blockers, kill and report owned processes); no skill ships an unbounded wait.
 - A command bound delivers SIGTERM, as the wrapper in ship-pr's `references/monitor.md` does, never a bare `alarm`; `exec`, because `gh` and other Go binaries catch SIGALRM and keep running.
@@ -78,7 +76,7 @@ A skill works when it is the only one installed, because `npx skills add --skill
 
 ## Evals
 
-- Every skill has a routing case in the user's own words, and a skill whose output a person reads has a quality case for its one rule: `evals/<skill>-<case>/prompt.md` plus `graders/*.md`, in the format `claude plugin eval init --bare` writes.
+- Every skill has a routing case in the user's own words (`validate-skills.mjs` fails on a skill without one), and a skill whose output a person reads has a quality case for its one rule: `evals/<skill>-<case>/prompt.md` plus `graders/*.md`, in the format `claude plugin eval init --bare` writes.
 - A case puts the whole scenario in its prompt and allows `[Skill, Read, Bash]`, because an eval run has no network, a redirected home, and an empty working directory.
 - Routing graders are `tool_used` on `Skill` with `arm: both`; quality graders are `llm` judges with a concrete criterion, or `regex` with the pattern in frontmatter.
 - A quality criterion states the outcome the user asked for, so that the skill's own success check cannot satisfy it alone.

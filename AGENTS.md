@@ -4,7 +4,7 @@ Agent skills published through `npx skills` and as a Claude Code plugin; README.
 
 ## Commands
 
-- `npm install --no-save js-yaml && node scripts/validate-skills.mjs`: asserts frontmatter, the 20 KiB `SKILL.md` cap, probe parameters, the `plugin.json` and README listings, and standing alone; run it before shipping any change, and CI runs it on every PR touching skills.
+- `npm install --no-save js-yaml && node scripts/validate-skills.mjs`: asserts frontmatter, the 20 KiB `SKILL.md` cap, probe parameters, the diet boilerplate, a routing case per skill, script and dash rules in `skills/` and `evals/` markdown, the `plugin.json` and README listings, and standing alone; run it before shipping any change, and CI runs it on every PR touching skills or evals.
 - `python3 scripts/check-probes.py`: runs every Context probe in an empty directory and a repository without a remote, under bash and zsh (zsh must be installed); it passes before shipping.
 - `claude plugin eval . --trust-plugin --allow-tools Bash --no-publish --judge-model sonnet --case '<skill>-*'`: passes the cases a change can affect (the skill's routing case when its description changes, the quality case of each rule it touches, and the routing cases of neighbors a description change could steal from) before shipping, and the full suite once per version bump, judged by sonnet because the default haiku judge fails answers that meet a criterion; a case with an open flaky issue is reported, not blocking.
 - `npx skills add <repo> -l`: lists the skill before shipping, which proves the consumer-side CLI parses its frontmatter.

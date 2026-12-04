@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "skills/**"
+      - "evals/**"
       - ".claude-plugin/**"
       - "README.md"
       - "scripts/validate-skills.mjs"
