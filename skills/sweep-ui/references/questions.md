@@ -2,7 +2,7 @@
 
 Ask each of every surface after the detail audit runs, in this order, and record a failing answer as a finding with the fix it implies.
 
-1. **What does the person decide or do here?** Name it in one sentence. A section, row fact, badge, or caption that does not serve it goes; two surfaces with the same answer merge.
+1. **What does the person decide or do here?** Name it in one sentence. A section, badge, or caption that does not serve it goes; two surfaces with the same answer merge, keeping every view people open; a data fact people rely on is never this finding, even when it is the same on most items (question 2 moves it to the group).
 2. **What is said more than once?** A value shared by a run of items (a flag, a region, a name prefix, a type, a status) is said once by the group that holds them; a state in a header is not repeated in the body; a sentence on most items is the group's sentence, with the exceptions marked on their items.
 3. **What has a different shape than its siblings?** Items of one kind share one geometry: the same height, the same columns, the trailing control in the same place. Optional content takes reserved space or moves to the hover tag, so no item grows.
 4. **What moves without being asked?** Late data replaces a placeholder in place; a switch keeps the last result dimmed and the height held; a status fetched after the first paint never inserts a block above content.

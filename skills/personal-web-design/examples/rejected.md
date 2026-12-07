@@ -1,7 +1,9 @@
 # Runs that get stopped
 
-- `I'll add a red "Delete" button to the page header`: a filled destructive button in a header breaks Button weights and Principle 2; the system was not read.
-- `Do you have a design reference for the confirmation dialog?`: the product file names the confirm exemplar; asking for one is the failure this skill exists to prevent.
-- `Matching the existing section boxes for consistency`: code that breaks Principle 3 was copied as precedent instead of reported.
-- `Using 12px rounded corners and a soft shadow so it feels modern`: own taste over the Reject list (large radius, shadow under a resting card).
-- `Saved your preference for smaller buttons to memory`: a correction that holds for every product belongs in this skill's references, one for a single product in its `DESIGN.md`.
+- `Removed region and reachability from every row since they are the same on most`: data people rely on was dropped to look calm; the group says it once and it stays on screen (Principle 2).
+- `Kept the page as one table of 36 pixel rows, as the default says`, beside an empty half pane: a default applied without looking at the room (Principle 3, Patterns: rows or cards).
+- `Every section rendered as the same header and row list for consistency`: a template, not a design for this product (Judged: a surface that looks like a template).
+- `Added a hairline under the top bar and between every band`: lines in the frame; chrome is told apart by ground and radius, and a bar over scrolling content fades (Principles 6 and 7).
+- `Used the native date input to save time`: every control is the product's own (Principle 12).
+- `Copied the reference dashboard's layout and its square cards`: a reference is input, re-expressed in our components (Principle 20).
+- `Wrote your correction into taste.md for every product`: a correction goes into the product's `DESIGN.md` first and is promoted only when a second product repeats it.

@@ -2,6 +2,20 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.63] (2026-12-07)
+
+### Changed
+
+- The personal web, macOS, and iOS design skills are rebuilt from the corrections of three weeks of design sessions. The shared taste now separates principles that hold everywhere, patterns chosen per surface with the case they fit, and default values a product overrides, and the agent designs on them for the product's data and room instead of filling them in as a template. New principles: our style first with the platform's gifts on top, data is never dropped to look calm, use the room, frame by ground and content by space and line, a bar fades into scrolling content, every control is the product's own, and references are input, never a template.
+- personal-ios-design draws the product's own header, tab bar, and settings with glass and system behaviour on top, replacing the rule that the system draws the frame; swift.md drops the system drawn path, caches tab state instead of keeping hidden views alive, and uses the product's own confirmation and empty state.
+- personal-macos-design covers native Mac apps only, with fewer cards, no hover fill on rows in the sheet, the product's own menus and confirmations, and glass on floating controls; desktop apps on a web stack follow personal-web-design, which gains the browser type tracking and a desktop shell section.
+- Each personal design skill writes a short brief before building and routes a correction into the product's `DESIGN.md` first, promoting it into the skill only when a second product repeats it; design-system marks each rule as a principle, pattern, or default and applies the same promotion rule.
+- build-ui decides rows or cards by the data and the room and keeps every fact through a redesign; sweep-ui and the review-ui craft reference move a repeated fact to its group instead of deleting it.
+
+### Added
+
+- Eval case: personal-web-design keeps every fact and uses the room when calming a crowded list.
+
 ## [0.0.62] (2026-12-04)
 
 ### Added

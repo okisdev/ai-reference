@@ -202,7 +202,7 @@ The maintainer's personal web design system, which a web product's `DESIGN.md` e
 
 #### personal-macos-design
 
-The same taste for Mac apps: a translucent sidebar beside a page sheet.
+The same taste for native Mac apps: a translucent sidebar beside a page sheet; a desktop app on a web stack uses the web system.
 
 **Requires:** `design-system`
 
@@ -210,7 +210,7 @@ The same taste for Mac apps: a translucent sidebar beside a page sheet.
 
 #### personal-ios-design
 
-The same taste for iPhone and iPad, where native bars, Dynamic Type, and 44 point targets win.
+The same taste for iPhone and iPad: the product draws its own screen, and the platform adds glass, gestures, Dynamic Type, and 44 point targets.
 
 **Requires:** `design-system`
 
