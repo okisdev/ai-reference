@@ -1,5 +1,5 @@
 ---
-description: personal-ios-design derives an iPhone app's navigation from its own places inside the system's bars, titles, and sheets, instead of a default tab bar, a dropdown title, or hand drawn chrome.
+description: personal-ios-design derives an iPhone app's navigation from its own places and draws it in the product's own style with the platform's glass and behaviour on top, instead of stock bars and large titles, a dropdown title, or a frame taken by default.
 tags: [quality, personal-ios-design]
 runs: 2
 max_turns: 10
