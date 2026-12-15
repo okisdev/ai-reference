@@ -82,6 +82,21 @@ return n ? { found: true, rect: n.getBoundingClientRect().toJSON(), text: n.text
 ```
 Pass it in the form the tool takes: `async () => { <body> }` for Chrome DevTools, the body as it is for a site-tools server, and `await (async () => { <body> })()` for Claude in Chrome.
 
+## Continuous interaction
+
+Pick the invariant before acting. Observe a stable region, its visible content, an optional transient placeholder and a moving marker. Use selectors that keep matching after rerender. For a closing overlay, watch the destination underneath it. For a long dwell, wait for the reported condition before arming the close. Use the browser's own trace for canvas, video, navigation across documents or a pointer path the probe cannot measure.
+
+1. In the page's script runner, paste the whole expression from `<this skill's directory>/scripts/interaction.js` as the right side of `const arm = ...`. In the same call run the following with the page's own selectors. Choose `click`, `keydown`, `pointerdown`, `pointermove` or `wheel` as the starting event. The trigger must contain the first input target.
+
+```js
+return arm({ view: '#panel', content: '#panel .rows', placeholder: '#panel .skeleton',
+  mark: '.selection', trigger: '[role=tablist]', event: 'click', duration: 1500 });
+```
+
+2. Drive the real control with the browser. Reverse a switch mid-transition, leave and reenter a hover target at speed, drag across its boundary and back before release or cancellation, or scroll through a busy list in both directions. For continuous input compare position, clipping, layout and responsiveness against the intended path. Repeat at the relevant widths, under reduced motion when supported, and after the reported dwell. Never synthesize an input for a missing browser operation.
+3. Read `window[Symbol.for('verify-ui.interaction')]?.()` until the status leaves `armed` or `recording`. Report status on each poll. The probe waits up to 30 seconds for trusted input and samples for 100 to 10000 ms with one second of grace. At 42 seconds read with `(true)` to stop, and report incomplete evidence. Read once before rearming. A missing probe, interruption, hidden page, no input, wrong viewport or insufficient samples leaves the claim unchecked.
+4. Compare the baseline, frame times, visible content, placeholders, view geometry, scroll offsets and marker movement with the invariant. Review the longest frame gap against an unchanged run on the same device. A recorded trace alone proves neither smoothness nor a performance regression. Verify the final selection and inspect a capture. A blank inside the interval fails even when both endpoints look right.
+
 ## Viewport
 
 | Context | Size |
