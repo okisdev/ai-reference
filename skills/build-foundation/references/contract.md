@@ -91,8 +91,12 @@ Looked up from SKILL.md steps 4 to 6. Each pillar states what must hold, the fai
 - Prevents: users losing data, or the app failing to start, after an update.
 - Check: a migration test fed with a fixture written by the previous version.
 
-### R5. Failures reach the developer, quietly
+### R5. Runtime diagnostics and support exports
 
-- Holds: one crash and error reporter, logs at levels with privacy marked, an export for support, and nothing logged per frame or per keystroke at a level that persists.
-- Prevents: problems only the user sees, and logs that become their own disk write load.
-- Check: a forced error reaches the reporter in a debug build; R1's idle write rate includes logging.
+- Extend one crash and error reporter with a versioned event schema shared by all platforms. Record UTC time, severity, component, stable event and error codes, platform and build. Carry a fresh opaque operation ID through the UI, core, helpers and service calls so support can join related events without a device or account identifier.
+- Mark field privacy in the schema. Before any log, queue, breadcrumb, crash attachment or disk write, project onto an allowlist of typed, bounded values and redact sensitive parts. Drop unknown fields and map raw exceptions to safe codes. Exclude secrets, headers, URL queries, paths, user content and personal identifiers even inside allowed fields.
+- Batch writes off the UI thread, cap queue bytes, coalesce repeats and rotate private local files by age and total bytes. Persist nothing per frame or keystroke. Keep the app usable when storage fails without recursively logging the failure.
+- Give users a discoverable support action on each platform to review the scope and sanitized contents, save a readable local report offline and cancel. Require a separate explicit choice to share. Explain empty results and failed saves, offer retry and remove temporary copies on exit. Use the equivalent command for a headless product. A library leaves support UI to its host and tests its event boundary.
+- Prove the route in an isolated build with delivery disabled and synthetic inputs. On each platform, trigger a harmless known fault such as opening a deliberately absent fixture from the UI. Confirm the reporter receives it, then use the product's support action, reopen the saved file independently, unpack if needed and read the event in context. Match build, code and operation ID across layers and reject stale, empty or opaque output.
+- Plant distinct fake private markers in a nested field and in error text. Assert their absence at the first sink, in rotated files and in every exported member. Repeat offline, cancel and simulate an unwritable destination. Check truthful feedback, successful retry, no leftover partial file and no attempted transmission.
+- Drive a repeat burst past the caps and advance the test clock through expiry. Assert eviction and compare idle and busy writes, memory, CPU and wakeups against R1 under equal workloads. Record each platform's build, action, observed result and remaining gaps without copying private payloads.
