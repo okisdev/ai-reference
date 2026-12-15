@@ -292,7 +292,17 @@ def grok_events(path, exclude):
     return events, mode
 
 
-def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, source=None, session=None):
+def report_undated(location, missing, gaps):
+    if not missing or gaps is None:
+        return
+    count = len(missing)
+    warning = f"{location}:{min(missing)}: {count} missing timestamp{'s' if count != 1 else ''}, excluded from window"
+    gaps.append(warning)
+    print(warning, file=sys.stderr)
+
+
+def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, source=None, session=None, gaps=None):
+    missing = set()
     mode = "subagent" if "subagents" in path.parts else "parent"
     rollout = path.name.removesuffix(".zst")
     cwd = ""
@@ -387,7 +397,9 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
                     command = re.match(r"(?:<command-message>[^<]+</command-message>\s*)?(?:<command-name>/?([\w:-]+)</command-name>|[/$]([\w:-]+)(?=\s|$))", text)
                     if command:
                         name = (command[1] or command[2]).split(":")[-1]
-                        if name in skills and stamp is not None and cutoff <= stamp < until:
+                        if name in skills and stamp is None:
+                            missing.add(number)
+                        elif name in skills and cutoff <= stamp < until:
                             calls.append(dict(line=number, skill=name, kind="command", path=None, timestamp=stamp, status="explicit"))
         elif role in ("assistant", "PLANNER_RESPONSE"):
             tools = [b for b in blocks if b.get("type") == "tool_use"] + (message.get("tool_calls") or [])
@@ -405,8 +417,11 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
             when, outcome, event_line = events.get(key, (None, None, None))
             when = when if when is not None else stamp
             group = []
-            if when is not None and cutoff <= when < until:
+            if when is None or cutoff <= when < until:
                 for name, action, target in targets({"name": role, **tool}, skills, cwd):
+                    if when is None:
+                        missing.add(number)
+                        continue
                     item = dict(line=number, skill=name, kind=action, path=target, timestamp=when,
                                 status="failed" if outcome in ("error", "failed", "cancelled") else "unconfirmed")
                     if event_line:
@@ -447,7 +462,10 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
     if requests is not None and mode == "parent":
         for at, n in enumerate(users):
             stamp, text = asks[n]
-            if stamp is None or not cutoff <= stamp < until or not isinstance(text, str):
+            if stamp is None:
+                missing.add(n)
+                continue
+            if not cutoff <= stamp < until or not isinstance(text, str):
                 continue
             following = users[at + 1:at + 4]
             group = by_ask.get(n, [])
@@ -455,6 +473,7 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
                                  skills=sorted({r["skill"] for r in group if r["status"] in ("explicit", "loaded")}),
                                  attempts=sorted({r["skill"] for r in group}), final=last_report(reports, n, following),
                                  next=following, text=text))
+    report_undated(location, missing, gaps)
     return calls
 
 
@@ -552,16 +571,23 @@ def episodes(skills, days, exclude, until=None, requests=None, gaps=None):
                     if path.name == "history.jsonl":
                         if requests is None:
                             continue
+                        missing = set()
                         for n, event in rows(path):
                             sid = event.get("sessionId")
                             t = timestamp(event)
                             text = event.get("display")
                             if (not isinstance(sid, str) or not sid or sid in transcripts or (exclude and exclude in sid)
-                                    or t is None or not cutoff <= t < until or not isinstance(text, str) or not text.strip()):
+                                    or not isinstance(text, str) or not text.strip()):
+                                continue
+                            if t is None:
+                                missing.add(n)
+                                continue
+                            if not cutoff <= t < until:
                                 continue
                             requests.append(dict(host=host, harness=harness, file=str(path), session=sid,
                                                  project=event.get("project") or "", line=n, timestamp=t, history_only=True,
                                                  skills=[], attempts=[], final=None, next=[], text=text))
+                        report_undated(path, missing, gaps)
                     elif path.suffix == ".db":
                         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
                             db.execute("PRAGMA query_only=ON")
@@ -570,9 +596,9 @@ def episodes(skills, days, exclude, until=None, requests=None, gaps=None):
                                 if exclude and exclude in sid:
                                     continue
                                 events = ((n, event) for _, n, event in group)
-                                found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests, events, sid))
+                                found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests, events, sid, gaps))
                     else:
-                        found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests))
+                        found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests, gaps=gaps))
                 except (OSError, sqlite3.Error) as error:
                     category = "database unreadable" if isinstance(error, sqlite3.Error) else "archive or file unreadable"
                     warning = f"Cannot read {path} ({category})"

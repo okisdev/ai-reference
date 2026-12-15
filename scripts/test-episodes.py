@@ -193,7 +193,11 @@ class EpisodeTests(unittest.TestCase):
         old = dict(call, timestamp="2001-01-01T00:00:00Z")
         self.write(self.claude, call, old)
         self.write(".claude/projects/plugin-eval/run.jsonl", dict(call, timestamp=self.now))
-        self.assertEqual(self.scan(), [])
+        gaps = []
+        self.assertEqual(episodes.episodes({"demo"}, 7, "", gaps=gaps), [])
+        self.assertEqual(len(gaps), 1)
+        self.assertIn("session.jsonl:1", gaps[0])
+        self.assertIn("missing timestamp", gaps[0])
         path = self.write(self.claude, dict(old, padding="x" * 100000), old, dict(type="summary"))
         self.assertEqual(list(episodes.rows(path, episodes.time.time() - 86400)), [])
         self.write(self.claude, old, dict(call, timestamp=self.now, sessionId="current"))
@@ -217,6 +221,18 @@ class EpisodeTests(unittest.TestCase):
         report = run("inventory", "--skills", "demo", "--days", "1", "--until", "90000")
         self.assertEqual(set(report["inventory"]), set(episodes.STORES))
         self.assertEqual((report["since"], report["until"], report["episodes"]), (3600, 90000, []))
+
+    def test_undated_request_and_archive_gap_without_content(self):
+        self.write(self.codex, dict(type="response_item", payload=dict(type="message", role="user", content="/demo PRIVATE_MARKER")),
+                   dict(type="response_item", payload=dict(type="custom_tool_call", name="exec", input="cat /skills/demo/SKILL.md")),
+                   dict(type="response_item", payload=dict(type="function_call", name="other", arguments="private")))
+        self.write(".claude/history.jsonl", dict(display="PRIVATE_MARKER", sessionId="old"))
+        requests, gaps = [], []
+        self.assertEqual(episodes.episodes({"demo"}, 7, "", requests=requests, gaps=gaps), [])
+        self.assertEqual(requests, [])
+        self.assertEqual(len(gaps), 2)
+        self.assertTrue(any("2 missing timestamps" in gap for gap in gaps))
+        self.assertNotIn("PRIVATE_MARKER", str(gaps))
 
     def test_archived_and_compressed_sessions(self):
         record = dict(timestamp=self.now, type="response_item", payload=dict(
