@@ -2,13 +2,15 @@
 import datetime as dt
 import importlib.util
 import json
-import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("memory_resolve", Path(__file__).with_name("resolve.py"))
+resolver = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(resolver)
 
 EXTENSIONS = (".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".md", ".mdx", ".json", ".yaml", ".yml", ".toml", ".sh", ".css", ".swift", ".rs", ".go", ".sql", ".plist", ".entitlements")
 GENERIC_NAMES = {"package.json", "README.md", "index.ts", "SKILL.md", "CLAUDE.md", "AGENTS.md", "MEMORY.md"}
@@ -59,43 +61,22 @@ def parse_args(args):
         else:
             raise ValueError("Only one repository may be supplied.")
         index += 1
-    return (repo or Path.cwd()).resolve(), memory, json_output, strict, use_gh, stale_days
+    return (repo or resolver.workspace()).resolve(), memory, json_output, strict, use_gh, stale_days
 def root_for(repository):
     result = run(["git", "rev-parse", "--show-toplevel"], repository)
     return Path(result.stdout.strip()).resolve() if result and result.returncode == 0 and result.stdout.strip() else repository.resolve()
-def memory_for(root, supplied):
-    if supplied is not None: return supplied.resolve()
-    spec = importlib.util.spec_from_file_location("memory_resolve", Path(__file__).with_name("resolve.py"))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return Path(module.resolve(root)["dir"]).resolve()
 def date_for(value):
     if not value: return None
     try:
         return dt.datetime.fromisoformat(value.strip().strip('"\'').replace("Z", "+00:00")).date()
     except ValueError: return None
 
-def frontmatter(text):
+def frontmatter(text, directory):
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---": return {}
     end = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
     if end is None: return {}
-    values, metadata = {}, False
-    for line in lines[1:end]:
-        if re.match(r"^metadata\s*:\s*$", line):
-            metadata = True
-            continue
-        if line and not line[0].isspace():
-            metadata = False
-        match = re.match(r"^(\s*)(name|description|type|modified|verified)\s*:\s*(.*?)\s*$", line)
-        if not match:
-            continue
-        indent, key, value = match.groups()
-        if key in {"name", "description"} and not indent:
-            values[key] = value.strip().strip('"\'')
-        elif metadata and indent and key in {"type", "modified", "verified"}:
-            values[key] = value.strip().strip('"\'')
-    return values
+    return resolver.topic_fields(lines[1:end], directory)
 
 def index_entries(text):
     return [{"file": match.group(1), "hook": match.group(2) or "", "line": line} for line in text.splitlines() for match in [INDEX_LINE.match(line)] if match]
@@ -307,7 +288,7 @@ def record_topics(memory, entries, archive_entries, root, stale_days):
     known_owners = known_owners_for((topic_body(text) for _, _, text in topic_data), own_slug)
     raw = []
     for path, data, text in topic_data:
-        metadata = frontmatter(text)
+        metadata = frontmatter(text, memory)
         modified = date_for(metadata.get("modified"))
         verified = date_for(metadata.get("verified"))
         age_from = verified or modified or dt.datetime.fromtimestamp(path.stat().st_mtime).date()
@@ -439,7 +420,7 @@ def main():
         print("audit.py: " + str(error), file=sys.stderr)
         return 2
     root = root_for(repository)
-    memory = memory_for(root, supplied)
+    memory = supplied.resolve() if supplied is not None else Path(resolver.resolve(repository)["dir"]).resolve()
     if not memory.is_dir() or not (memory / "MEMORY.md").is_file():
         print("No memory store for {}.".format(root))
         return 0

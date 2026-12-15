@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("memory_resolve", Path(__file__).with_name("resolve.py"))
+resolver = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(resolver)
 
 LIMITS = {"hook_chars": 80, "topic_bytes": 4096, "index_lines": 200, "index_bytes": 25600}
 INDEX_LINE = re.compile(r"^\s*[-*]\s+\[[^\]]+\]\(([^)]+\.md)\)(?:\s+(?:—|;|-)\s*(.*))?\s*$")
@@ -38,35 +41,6 @@ def linked_file_exists(directory, value):
     except ValueError:
         return False
     return path.is_file()
-
-
-def topic_fields(lines, end):
-    values = {"name": None, "description": None, "type": None}
-    metadata = None
-    child_indent = None
-    for line in lines[1:end]:
-        if not line.strip():
-            continue
-        indent = len(line) - len(line.lstrip())
-        content = line.lstrip()
-        if indent == 0:
-            metadata = None
-            child_indent = None
-            match = re.match(r"^(name|description)\s*:\s*(.*?)\s*$", content)
-            if match:
-                values[match.group(1)] = match.group(2).strip().strip("\"'")
-            if re.match(r"^metadata\s*:\s*$", content):
-                metadata = indent
-            continue
-        if metadata is None or indent <= metadata:
-            continue
-        if child_indent is None:
-            child_indent = indent
-        if indent == child_indent:
-            match = re.match(r"^type\s*:\s*(.*?)\s*$", content)
-            if match:
-                values["type"] = match.group(1).strip().strip("\"'")
-    return values
 
 
 def add(violations, file, line, rule, detail):
@@ -133,7 +107,7 @@ def indexed_paths(path, directory):
     return paths
 
 
-def check_topic(path, directory, violations, archived=False, data=None):
+def check_topic(path, directory, violations, archived=False, data=None, require_name=False):
     if data is None:
         data = path.read_bytes()
     name = name_for(path, directory)
@@ -148,15 +122,21 @@ def check_topic(path, directory, violations, archived=False, data=None):
     if end is None:
         add(violations, name, 1, "frontmatter", "missing closing --- block")
         return
-    values = topic_fields(lines, end)
-    if not values["name"]:
+    values = resolver.topic_fields(lines[1:end], path.parent)
+    field = values.get("type_field", "metadata.type")
+    shared = resolver.is_wiki(path.parent)
+    if not values.get("name") and (require_name or not shared):
         add(violations, name, None, "frontmatter", "missing name")
-    if not values["description"]:
+    if not values.get("description"):
         add(violations, name, None, "frontmatter", "missing description")
-    if not values["type"]:
-        add(violations, name, None, "frontmatter", "missing metadata.type")
+    if shared and not any(line.strip() for line in lines[end + 1:]):
+        add(violations, name, None, "empty-content", "missing topic body")
+    if shared and "type" not in values and not require_name:
+        return
+    if not values.get("type"):
+        add(violations, name, None, "frontmatter", "missing " + field)
     elif values["type"] not in TYPES:
-        add(violations, name, None, "frontmatter", "invalid metadata.type: {}".format(values["type"]))
+        add(violations, name, None, "frontmatter", "invalid {}: {}".format(field, values["type"]))
 
 
 def check(directory, files=None):
@@ -248,16 +228,6 @@ def added_edit_lines(lines, old_string, new_string):
             remaining[line] -= 1
             added.append((number, line))
     return added
-
-
-def is_store_file(path):
-    parent = path.parent
-    canonical_store = (
-        parent.name == "memory"
-        and parent.parent.parent.name == "projects"
-        and parent.parent.parent.parent.name == ".claude"
-    )
-    return path.suffix == ".md" and canonical_store
 
 
 def patch_sections(command):
@@ -457,7 +427,7 @@ def check_hook():
             if not path.is_file():
                 continue
             path = path.resolve()
-            if not is_store_file(path) or path.name == "ARCHIVE.md":
+            if path.suffix != ".md" or not resolver.is_store(path.parent) or path.name == "ARCHIVE.md":
                 continue
             directory = path.parent
             data = path.read_bytes()
@@ -495,13 +465,13 @@ def check_hook():
         archived_paths = indexed_paths(directory / "ARCHIVE.md", directory) - live_paths
         archived = path.relative_to(directory) in archived_paths
         current = []
-        check_topic(path, directory, current, archived, data)
+        check_topic(path, directory, current, archived, data, require_name=True)
         added_numbers = {number for number, _ in added}
         current = [item for item in current if item["rule"] != "dated-status" or item["line"] in added_numbers]
         if original is not None:
             original_data = original.encode("utf-8")
             previous = []
-            check_topic(path, directory, previous, archived, original_data)
+            check_topic(path, directory, previous, archived, original_data, require_name=True)
             previous_rules = {(item["rule"], item["detail"]) for item in previous if item["rule"] != "dated-status"}
             current = [item for item in current if (
                 item["rule"] == "topic-size" and len(data) > len(original_data)
@@ -510,9 +480,13 @@ def check_hook():
             )]
         elif not full_write:
             frontmatter_end = next((number for number, line in enumerate(lines, 1) if number > 1 and line.strip() == "---"), len(lines))
+            removed = set(re.findall(r"(?m)^\s*(name|description|type):\s*\S", edit[0])) if edit else set()
             current = [item for item in current if item["rule"] == "dated-status"
                        or item["rule"] == "topic-size" and len(data) > original_bytes
-                       or item["rule"] == "frontmatter" and any(number <= frontmatter_end for number in added_numbers)]
+                       or item["rule"] == "empty-content" and edit and edit[0].strip()
+                       or item["rule"] == "frontmatter" and (
+                           any(number <= frontmatter_end for number in added_numbers)
+                           or any(item["detail"] in {"missing " + key, "missing metadata." + key} for key in removed))]
         violations.extend(current)
     if not violations:
         return 0
@@ -520,14 +494,6 @@ def check_hook():
         print("{file}:{line}: {rule}: {detail}".format(**dict(violation, line=violation["line"] or 0)), file=sys.stderr)
     print("memory: rewrite what this write added to fit these limits; older lines are clean-memory's job.", file=sys.stderr)
     return 2
-
-
-def resolved_directory():
-    path = Path(__file__).with_name("resolve.py")
-    spec = importlib.util.spec_from_file_location("memory_resolve", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return Path(module.resolve(Path.cwd())["dir"])
 
 
 def parse_args(args):
@@ -550,7 +516,7 @@ def parse_args(args):
             files.append(Path(value).expanduser())
         index += 1
     if directory is None:
-        directory = files[0].parent if files else resolved_directory()
+        directory = files[0].parent if files else Path(resolver.resolve(resolver.workspace())["dir"])
         if files:
             files = [path.resolve() for path in files]
     return directory.resolve(), files, json_output, strict
