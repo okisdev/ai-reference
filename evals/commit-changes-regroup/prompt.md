@@ -1,5 +1,5 @@
 ---
-description: commit-changes unstages a tree that create-branch staged, regroups it by purpose with explicit paths, and proves signing with its one check.
+description: commit-changes unstages a fully staged tree, regroups it by purpose with explicit paths, and proves signing with its one check.
 tags: [quality, commit-changes]
 runs: 2
 max_turns: 8
@@ -9,7 +9,7 @@ allowed_tools: [Skill, Read, Bash]
 
 Use the commit-changes skill to plan the commits for this working tree. Everything you need is below; do not run commands.
 
-Branch: feat/retry-budget, cut a minute ago by create-branch, which ran `git add -A`, so every change is already staged. Nothing is committed yet. `git config commit.gpgsign` prints true.
+Branch: feat/retry-budget, cut a minute ago by a script that ran `git add -A`, so every change is already staged. Nothing is committed yet. `git config commit.gpgsign` prints true.
 `git status --short`:
 ```
 M  package.json
