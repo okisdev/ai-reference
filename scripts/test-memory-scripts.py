@@ -2,6 +2,8 @@
 """Usage: python3 scripts/test-memory-scripts.py. Contract test for the memory scripts check.py, resolve.py, and audit.py."""
 import importlib.util
 import json
+import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -27,8 +29,10 @@ def expect(condition, label):
         failures.append(label)
 
 
-def run(*args):
-    return subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+def run(*args, cwd=None, workspace="", payload=None):
+    env = dict(os.environ, HOME=str(base), GROK_WORKSPACE_ROOT=str(workspace))
+    return subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True,
+                          env=env, cwd=cwd or base, input=payload)
 
 
 def write(directory, name, text):
@@ -82,7 +86,7 @@ def build_budget(directory):
 
 
 with tempfile.TemporaryDirectory() as temporary:
-    base = Path(temporary)
+    base = Path(temporary).resolve()
     bad, good, budget, repo = base / "bad", base / "good", base / "budget", base / "repo"
     build_bad(bad)
     build_good(good)
@@ -150,7 +154,106 @@ with tempfile.TemporaryDirectory() as temporary:
         expect(any(item["rule"] == "topic-size" for item in module.check(bad)["violations"]), "check(directory) returns the same violations")
 
     def hook(payload):
-        return subprocess.run([sys.executable, str(CHECK), "--hook"], input=payload if isinstance(payload, str) else json.dumps(payload), capture_output=True, text=True)
+        return run(CHECK, "--hook", payload=payload if isinstance(payload, str) else json.dumps(payload))
+
+    main = base / "project_one.v2"
+    linked = base / "linked"
+    env = dict(os.environ, HOME=str(base))
+    subprocess.run(["git", "init", "-q", str(main)], check=True, env=env)
+    subprocess.run(["git", "-C", str(main), "worktree", "add", "-q", "--orphan", str(linked)], check=True, env=env)
+    subdir = linked / "src"
+    subdir.mkdir()
+    key = re.sub("[^a-zA-Z0-9]", "-", str(main))
+    wiki = base / ".gode" / "wiki" / key / "Memory"
+    legacy = base / ".claude" / "projects" / key / "memory"
+
+    def resolved():
+        return json.loads(run(RESOLVE, "--cwd", subdir, "--json").stdout)
+
+    missing = resolved()
+    expect(not missing["exists"] and missing["dir"] == str(legacy) and missing["root"] == str(main),
+           "a missing standalone store targets the encoded main worktree")
+    expect("create MEMORY.md" in run(RESOLVE, cwd=subdir).stdout and not legacy.exists(),
+           "standalone first write guidance creates nothing")
+    legacy.mkdir(parents=True)
+    write(legacy, "MEMORY.md", "- [Guide](guide.md) — OPEN guide\n")
+    write(legacy, "guide.md", FM.format(name="guide", type="reference", body="A fact."))
+    expect(resolved()["dir"] == str(legacy) and run(CHECK, "--strict", cwd=subdir).returncode == 0
+           and run(AUDIT, subdir, "--strict").returncode == 0, "standalone Claude resolves, checks and audits from a linked worktree")
+    (legacy / "MEMORY.md").unlink()
+    wiki.parent.mkdir(parents=True)
+    missing = resolved()
+    expect(not missing["exists"] and missing["dir"] == str(wiki) and str(legacy) in missing["tried"],
+           "an empty workspace targets its wiki for the first write")
+    guidance = run(RESOLVE, cwd=subdir).stdout
+    expect("workspace memory" in guidance and ".claude" not in guidance and not wiki.exists() and not (legacy / "MEMORY.md").exists(),
+           "wiki first write guidance does not create a second store")
+    wiki.mkdir()
+    write(legacy, "MEMORY.md", "- [Guide](guide.md) — OPEN guide\n")
+    unnamed = "---\ndescription: Guide\ntype: reference\n---\n\nA fact.\n"
+    write(legacy, "guide.md", unnamed)
+    expect(resolved()["dir"] == str(legacy), "an empty wiki leaves an existing Claude index active")
+    expect(run(CHECK, "--strict", cwd=subdir).returncode == 1, "standalone checks require name and metadata.type")
+    write(wiki, "MEMORY.md", "- [Guide](guide.md) — OPEN guide\n- [Note](note.md) — OPEN note\n")
+    write(wiki, "guide.md", unnamed)
+    write(wiki, "note.md", unnamed.replace("description:", 'name: ""\ndescription:'))
+    active = resolved()
+    expect(active["exists"] and active["index"] == str(wiki / "MEMORY.md") and active["root"] == str(main),
+           "the main workspace wiki wins when both indexes exist")
+    for script, field in [(RESOLVE, "dir"), (CHECK, "dir"), (AUDIT, "memory")]:
+        result = run(script, "--json", workspace=subdir)
+        data = json.loads(result.stdout)
+        expect(result.returncode == 0 and data[field] == str(wiki), script.name + " honors the workspace override")
+    expect(not data["format"]["violations"] and [topic["type"] for topic in data["topics"]] == ["reference", "reference"],
+           "audit recognizes wiki types with missing and empty names")
+    expect(run(AUDIT, subdir, "--strict").returncode == 0, "audit follows the linked worktree to the wiki")
+    expect(run(AUDIT, subdir, "--memory", legacy, "--strict").returncode == 1, "explicit audit store wins")
+    expect(run(CHECK, "--dir", wiki, "--strict").returncode == 0, "explicit wiki checks accept stored wiki topics")
+    write(wiki, "note.md", "---\ndescription: Guide\n---\n\nA fact.\n")
+    expect(run(CHECK, "--dir", wiki, "--strict").returncode == 0, "a service topic may have only a description")
+    write(wiki, "note.md", "---\ndescription: Guide\n---\n")
+    expect("empty-content" in run(CHECK, "--dir", wiki, "--strict").stdout, "an empty service topic is still invalid")
+    write(wiki, "note.md", unnamed)
+    result = run(CHECK, "--dir", legacy, "--json", "--strict", cwd=subdir)
+    expect(result.returncode == 1 and {v["detail"] for v in json.loads(result.stdout)["violations"]} == {"missing name", "missing metadata.type"},
+           "explicit Claude directory stays strict with a wiki present")
+    legacy.rename(legacy.with_name("unused"))
+    expect(resolved()["dir"] == str(wiki) and not legacy.exists(), "wiki alone needs no Claude store")
+
+    guide = wiki / "guide.md"
+    result = hook({"tool_name": "Edit", "tool_input": {"file_path": str(guide)},
+                   "tool_response": {"filePath": str(guide), "originalFile": unnamed.replace("A fact.", "Old.")}})
+    expect(result.returncode == 0 and not result.stderr, "editing existing unnamed wiki content introduces no violation")
+    patch = "*** Begin Patch\n*** Add File: guide.md\n" + "".join("+" + line for line in unnamed.splitlines(True)) + "*** End Patch"
+    for payload in [
+        {"tool_name": "Write", "tool_input": {"file_path": str(guide), "content": unnamed},
+         "tool_response": {"filePath": str(guide), "originalFile": None}},
+        {"tool_name": "apply_patch", "cwd": str(wiki), "tool_input": {"command": patch}, "tool_response": "Success"},
+        {"toolName": "Write", "workspaceRoot": str(wiki), "toolInput": {"path": "guide.md", "contents": unnamed}, "toolResult": "Success"},
+    ]:
+        result = hook(payload)
+        expect(result.returncode == 2 and "missing name" in result.stderr, "new wiki topics require names for every write payload")
+    named = unnamed.replace("description:", "name: guide\ndescription:")
+    result = hook({"tool_name": "Edit", "tool_input": {"file_path": str(guide)},
+                   "tool_response": {"filePath": str(guide), "originalFile": named}})
+    expect(result.returncode == 2 and "missing name" in result.stderr, "a wiki edit cannot remove an existing name")
+    for tool, old, new in [("search_replace", "old_string", "new_string"), ("hashline_edit", "find", "replace")]:
+        result = hook({"toolName": tool, "toolInput": {"path": str(guide), old: "name: guide\n", new: ""}, "toolResult": "Success"})
+        expect(result.returncode == 2 and "missing name" in result.stderr, tool + " catches deletion without originalFile")
+        result = hook({"toolName": tool, "toolInput": {"path": str(guide), old: "Old sentence.\n", new: ""}, "toolResult": "Success"})
+        expect(result.returncode == 0, tool + " ignores existing unnamed topics on unrelated deletion")
+    write(wiki, "guide.md", named)
+    result = hook({"toolName": "Write", "toolInput": {"path": str(guide), "contents": named}, "toolResult": "Success"})
+    expect(result.returncode == 0, "a named wiki topic passes the write hook")
+    write(wiki, "guide.md", named.replace("reference", "unknown").replace("description: Guide", "description:"))
+    result = run(CHECK, guide, "--json", "--strict")
+    expect(result.returncode == 1 and {v["detail"] for v in json.loads(result.stdout)["violations"]} == {"missing description", "invalid type: unknown"},
+           "wiki file checks enforce description and allowed types")
+    result = hook({"toolName": "hashline_edit", "workspaceRoot": str(wiki), "toolInput": {"target_file": "guide.md", "find": "reference", "replace": "unknown"}, "toolResult": "Success"})
+    expect(result.returncode == 2 and "invalid type" in result.stderr, "wiki edit hooks catch invalid type changes")
+    write(wiki, "MEMORY.md", "Status: done\n")
+    result = hook({"tool_name": "search_replace", "tool_input": {"file_path": str(wiki / "MEMORY.md"), "old_string": "# Index", "new_string": "Status: done"}, "tool_response": "Success"})
+    expect(result.returncode == 2 and "dated-status" in result.stderr and "index-prose" in result.stderr, "wiki index hooks enforce added line checks")
 
     store = base / ".claude" / "projects" / "hook-project" / "memory"
     store.parent.mkdir(parents=True)

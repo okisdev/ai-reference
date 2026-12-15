@@ -14,7 +14,7 @@ Done.
 
 Why each line fails:
 
-- `committing what is staged`: the first commit swallows every pre-staged path; record the staged paths, run `git restore --staged :/`, then stage per group (seen: a tree that create-branch staged collapsed into the first commit, and 23 percent of runs had to unstage first).
+- `committing what is staged`: the first commit swallows every pre-staged path; record the staged paths and confirm they all belong to the full request before running `git restore --staged :/`, then stage per group (seen: a fully staged tree collapsed into the first commit, and 23 percent of runs had to unstage first).
 - `chore: update skills` and `fix: misc`: a subject that names a file type or nothing; one commit per purpose, with the purpose in the subject, in the repo's own conventional style.
 - `git add -A`: stage by explicit paths and compare `git diff --cached --name-only --no-renames` with the group's list; a blanket add also takes files that belong to no group.
 - `--no-verify`: a failing hook is fixed and the commit retried (seen: `--no-verify` appeared in 10 runs despite the rule).

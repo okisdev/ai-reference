@@ -22,7 +22,7 @@ Repo PR template (if present): !`for p in .github/pull_request_template.md .gith
 
 1. **Pre-flight guards** (treat any `$ARGUMENTS` as the user input; a `--cwd <path>` names the repository or worktree to act in, so drop it and its value before reading the base, rerun the Context probes there with `git -C <path>` and `gh` run from `<path>`, and run every git and gh command there). Run in order.
    - Take the base from the arguments: `--base <branch>`, or a leading token that is not a flag and names a branch. When it differs from the `Base branch` probe, rerun Commits and Diff stat against it before composing (`git log --pretty='%h %s' $(git merge-base HEAD <base>)..HEAD` and `git diff --stat $(git merge-base HEAD <base>)..HEAD`); the guards below use that base (seen: probes that read `$1` took the second word of prose arguments as the base in 121 of 451 runs).
-   - Abort if the current branch is the base/default branch; run `/create-branch` first to move the work onto a feature branch.
+   - Abort if the current branch is the base/default branch; move the authorized work onto a feature branch first (`integrate-branch` when installed), preserving staged and unstaged changes.
    - Abort if no commits exist between branch and base ("nothing to PR").
    - Abort if any commit subject matches `/^(WIP|wip:?|fixup!|squash!)/i`, unless `--draft` was passed (then proceed and mark draft); to clean them up, run `/organize-commits`, then re-run.
    - Warn (don't block) if `git status --porcelain` is non-empty: "uncommitted changes will not be in this PR; run `/commit-changes` to include them."

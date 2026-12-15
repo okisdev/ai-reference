@@ -28,6 +28,8 @@ Review against the system (review-ui): 0 blocking, 1 polish (invoice date column
 
 Correction offered: you changed the plan card heading from 20 to 16 medium while we worked. That reads as a rule (card headings are 16 at weight 600 in settings). Offer to record it through design-system learn mode as a proposal. Awaiting your yes.
 
+Integrated check. I identified the uncommitted build by the base revision and a digest of the staged, unstaged and untracked inputs. The shared date formatter changed, so I repeated the list and detail measurements against the same 214 invoices. The unchanged plan card evidence still applies. After the audit and design review I opened billing through Settings, expanded the invoices, opened invoice 183 and returned. The same invoice retained focus and the disclosure stayed open at both widths and in both themes. Captures 8 to 11 and the focus trace cover the round trip. No steps remain unchecked.
+
 Tree is uncommitted.
 ````
 

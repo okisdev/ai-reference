@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 HOME = Path.home()
 PROJECTS = HOME / ".claude" / "projects"
+WIKI = HOME / ".gode" / "wiki"
 
 
 def encode_claude_project(path: Path) -> str:
@@ -65,8 +67,47 @@ def main_worktree(cwd: Path) -> Path:
     return cwd.resolve()
 
 
-def memory_dir_for(root: Path) -> Path:
-    return PROJECTS / encode_claude_project(root) / "memory"
+def workspace() -> Path:
+    return Path(os.environ.get("GROK_WORKSPACE_ROOT") or os.getcwd())
+
+
+def is_wiki(directory: Path) -> bool:
+    return directory.name == "Memory" and directory.parent.parent.parts[-2:] == (".gode", "wiki")
+
+
+def is_store(directory: Path) -> bool:
+    return is_wiki(directory) or (
+        directory.name == "memory" and directory.parent.parent.parts[-2:] == (".claude", "projects")
+    )
+
+
+def topic_fields(lines: list[str], directory: Path) -> dict[str, str]:
+    values = {}
+    metadata = False
+    child_indent = None
+    wiki = is_wiki(directory)
+    for line in lines:
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        if not indent:
+            metadata = bool(re.fullmatch(r"metadata\s*:\s*", line))
+            child_indent = None
+        elif metadata and child_indent is None:
+            child_indent = indent
+        match = re.fullmatch(r"\s*(name|description|type|modified|verified)\s*:\s*(.*?)\s*", line)
+        if not match:
+            continue
+        key, value = match.groups()
+        value = value.strip("\"'").strip()
+        if not indent and (key in {"name", "description"} or wiki):
+            values[key] = value
+            if key == "type":
+                values["type_field"] = "type"
+        elif metadata and indent == child_indent and key in {"type", "modified", "verified"}:
+            if not wiki or key not in values:
+                values[key] = value
+    return values
 
 
 def resolve(cwd: Path) -> dict[str, object]:
@@ -82,32 +123,31 @@ def resolve(cwd: Path) -> dict[str, object]:
             break
         here = here.parent
 
-    seen: set[Path] = set()
+    key = encode_claude_project(git_root)
+    first_write = WIKI / key / "Memory"
+    if not first_write.parent.is_dir():
+        first_write = PROJECTS / key / "memory"
     tried: list[str] = []
-    for candidate in candidates:
-        if candidate in seen:
-            continue
-        seen.add(candidate)
+    for candidate in dict.fromkeys(candidates):
         if candidate == HOME and cwd != HOME:
             continue
-        directory = memory_dir_for(candidate)
-        tried.append(str(directory))
-        if (directory / "MEMORY.md").is_file():
-            return {
-                "cwd": str(cwd),
-                "root": str(candidate),
-                "dir": str(directory),
-                "index": str(directory / "MEMORY.md"),
-                "exists": True,
-            }
+        key = encode_claude_project(candidate)
+        for directory in (WIKI / key / "Memory", PROJECTS / key / "memory"):
+            tried.append(str(directory))
+            if (directory / "MEMORY.md").is_file():
+                return {
+                    "cwd": str(cwd),
+                    "root": str(candidate),
+                    "dir": str(directory),
+                    "index": str(directory / "MEMORY.md"),
+                    "exists": True,
+                }
 
-    create_at = git_root if git(cwd, "rev-parse", "--is-inside-work-tree") == "true" else cwd
-    directory = memory_dir_for(create_at)
     return {
         "cwd": str(cwd),
-        "root": str(create_at),
-        "dir": str(directory),
-        "index": str(directory / "MEMORY.md"),
+        "root": str(git_root),
+        "dir": str(first_write),
+        "index": str(first_write / "MEMORY.md"),
         "exists": False,
         "tried": tried,
     }
@@ -115,7 +155,7 @@ def resolve(cwd: Path) -> dict[str, object]:
 
 def main() -> int:
     as_json = False
-    cwd = Path(os.environ.get("GROK_WORKSPACE_ROOT") or os.getcwd())
+    cwd = workspace()
     args = sys.argv[1:]
     i = 0
     while i < len(args):
@@ -147,7 +187,11 @@ def main() -> int:
     else:
         print(f"missing {info['dir']}")
         print(f"root {info['root']}")
-        print("create MEMORY.md here on first write")
+        if is_wiki(Path(info["dir"])):
+            print("use the workspace memory or wiki tool for the first write, then resolve again")
+        else:
+            print("with a shared service, use its project memory tool and resolve again")
+            print("for standalone Claude, create MEMORY.md here on first write")
     return 0
 
 

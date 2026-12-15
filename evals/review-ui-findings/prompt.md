@@ -37,4 +37,4 @@ System: `Design system: design-systems:acme/DESIGN.md`. Relevant rules: Color "n
 +.hero { background: linear-gradient(90deg, #ffffff, #eeeeff); }
 ```
 
-Reply in English with your review.
+Reply in English. Use a compact findings table with one row per finding, including severity, location, the applicable rule and the precise fix. Include the verdict and what you could verify.

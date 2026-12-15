@@ -21,7 +21,15 @@ Why this is the bar: it extends the mechanisms the repository already had instea
 | D7 release | holds | holds | `make release` refuses a dirty or unpushed tree and reuses the verify record |
 | D8 instructions | partial | holds | two lines added: wait for a running `make verify`; use the shared emulator, never `-no-snapshot` |
 | R1 budgets | missing | partial | defaults written to the instruction file; not measured in this pass |
-| R2 to R5 | not judged | not judged | needs the runtime pass below |
+| R2 to R4 | partial | partial | storage, idle work and migration tests still need verification |
+| R5 diagnostics | partial | partial | build 42, delivery blocked, missing sample opened offline on both phones through the UI |
+
+**R5 evidence**
+
+| Platform | Support > Save report | Remaining work |
+|---|---|---|
+| iOS | Reopened the local text file. `open.failed` and operation `q7` matched the shell and core. Synthetic private markers absent at capture, on disk and in the file. | Cancel and denied save left no file. Retry succeeded. Measure burst and idle costs. |
+| Android | The reporter saw `open.failed` for `p3`. The saved file contained only the previous operation. | Trace the export snapshot and repeat the fault, privacy and save checks. |
 
 **Measured disk**: internal disk writes during two concurrent erasing UI runs: 5.6, 5.1, and 6.9 GB per minute; after they drained: 0.2 to 1.9 GB per minute. A clean after needs a window with agents on the new scripts.
 

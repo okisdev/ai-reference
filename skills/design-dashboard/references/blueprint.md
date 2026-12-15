@@ -30,4 +30,4 @@ The blueprint is the design deliverable: a published artifact the user reads bef
 
 ## Publication
 
-Publish through the harness's artifact surface when one exists, revised in place at the same link as the design moves; otherwise write the blueprint as markdown in the scratchpad and name its path in the handoff. Wireframes are monospace or CSS mock blocks inside it, one per page at the stated viewport. A repository gets a docs file only when the user asks. The link goes to project memory with the date and the branch.
+Publish through the harness's artifact surface when one exists, revised in place at the same link as the design moves; otherwise write the blueprint as markdown in the scratchpad and name its path in the handoff. Wireframes are monospace or CSS mock blocks inside it, one per page at the stated viewport. A repository gets a docs file only when the user asks. Return the link in the handoff. Keep plans and run metadata out of project memory.

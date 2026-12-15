@@ -34,7 +34,7 @@ find ~/.claude/projects -mindepth 2 -maxdepth 2 -name '*.jsonl' \( -path "$HOME/
 
 The lower bound alone is deliberate: a session active in the window may have been touched since, and joining the `prs` URLs to the window's GitHub records keeps only the window's work, grouping the PRs one session linked into one thread. A session started in a subdirectory of the clone gets an `<encoded>-<subpath>` directory, which a prefix cannot tell apart from a sibling clone whose name extends this one; include it only after its transcript's `cwd` field shows the clone. For the whole machine, drop the two `-path` tests; a session without PR links belongs to the window when the span from its first `timestamp` (`grep -m1 -o '"timestamp":"[^"]*"' <file>`) to its last (the final match in `tail -n 50 <file>`) overlaps it.
 
-Codex runs sit in `~/.codex/sessions/YYYY/MM/DD/`, dated in the machine's local time when each run started. Scan from the day before the window to the day after it, keep runs whose first-line timestamp falls inside, and tie a run to a clone when its `cwd` is the clone path or starts with it plus `/`:
+Codex runs sit in the active date directories and archive in [stores.md](stores.md), dated when the session began. Check event timestamps in the requested window, including earlier sessions resumed within it. For compressed files read the decompressed stream in place of the file below. Tie a run to a clone when its `cwd` is the clone path or starts with it plus `/`:
 
 ```
 head -1 <file> | jq -c '{cwd: .payload.cwd, originator: .payload.originator, at: .payload.timestamp}'
@@ -42,4 +42,4 @@ head -1 <file> | jq -c '{cwd: .payload.cwd, originator: .payload.originator, at:
 
 `originator: codex_exec` marks a run dispatched by another agent rather than an interactive session; count runs per clone.
 
-Grok sessions are `~/.grok/sessions/<url-encoded-cwd>/<uuid>/chat_history.jsonl`, with the cwd encoded by `python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' <clone>`; a session belongs to the clone when its directory is that encoding or starts with it plus `%2F`, and its file's modification time places it in the window.
+Grok sessions are `~/.grok/sessions/<url-encoded-cwd>/<uuid>/chat_history.jsonl`, with the cwd encoded by `python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' <clone>`; a session belongs to the clone when its directory is that encoding or starts with it plus `%2F`. Use matching event timestamps in `events.jsonl` to place activity. For Antigravity use the workspace identity and timestamped user and tool events in the full transcript. Disclose sessions with unknown time or project separately. For SQLite histories, use the schema-specific session identity, workspace, parent linkage and event timestamps in [stores.md](stores.md). Keep one count per session even if its messages occupy multiple tables.

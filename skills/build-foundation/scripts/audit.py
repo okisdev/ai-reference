@@ -193,12 +193,15 @@ for rel in workflows:
             every = int(cron.group(1))
             add("D6 CI", rel, n, f"scheduled every {every} minutes, {1440 // every} runs a day; check what each run costs")
 
-# R2 and R3: runtime leads a match can find in product source.
+# Runtime leads a match can find in product source.
+interval = re.compile(r"\bsetInterval\(")
 runtime = [
     (re.compile(r"repeatForever"), "R3 background work", "an animation that never stops; confirm it stops when hidden or idle"),
     (re.compile(r"TimelineView\(\.animation"), "R3 background work", "redraws every frame; confirm it pauses when nothing changes"),
     (re.compile(r"@(functools\.)?cache\b|lru_cache\(maxsize=None\)"), "R2 storage and memory", "an unbounded cache; confirm its key space is small or give it a size"),
-    (re.compile(r"\bsetInterval\("), "R3 background work", "a repeating timer; confirm it is cleared and paused while hidden"),
+    (interval, "R3 background work", "a repeating timer; confirm it is cleared and paused while hidden"),
+    (re.compile(r"\b(?:log(?:ger|ging)?|console|tracing)(?:\.|::)(?:log|debug|info|warn(?:ing)?|error|exception|[deiw])!?\s*\([^;\n]{0,240}\b(?:authorization|password|token|access_token|accessToken|cookie|headers|requestBody|localizedDescription|stackTrace)\b", re.I), "R5 diagnostics", "possibly sensitive log argument; check the field allowlist and redaction before the first sink"),
+    (re.compile(r"\b(?:send|upload|share|export)_?(?:logs|diagnostics|support_?bundle|crash_?report)\s*\(", re.I), "R5 diagnostics", "support action candidate; verify local export, cancellation and consent on each platform"),
 ]
 for rel in sources:
     body = lines(rel)
@@ -207,11 +210,11 @@ for rel in sources:
         for rx, pillar, text in runtime:
             if not rx.search(line):
                 continue
-            if "setInterval" in line and re.search(r"clearInterval|\.unref\(\)", whole):
+            if rx is interval and re.search(r"clearInterval|\.unref\(\)", whole):
                 continue
             add(pillar, rel, n, text)
 
-order = ["D1", "D3", "D4", "D6", "D7", "D8", "R2", "R3"]
+order = ["D1", "D3", "D4", "D6", "D7", "D8", "R2", "R3", "R5"]
 findings.sort(key=lambda f: (order.index(f[0][:2]) if f[0][:2] in order else 9, f[1]))
 if not findings:
     print("No mechanical findings. The pillars a match cannot judge still need the read in SKILL.md.")

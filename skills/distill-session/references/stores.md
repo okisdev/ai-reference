@@ -2,17 +2,22 @@
 
 ## Store locations
 
-Verified layouts as of 2026-08. When a path does not exist, skip that harness silently.
+Check which stores exist on each machine. Disclose missing coverage.
 
 | Harness | Path | Notes |
 |---|---|---|
-| Claude Code | `~/.claude/projects/<encoded-cwd>/<session-uuid>.jsonl` | `<encoded-cwd>` maps `/`, `.`, and every non-ASCII character to `-`. A session started in a task worktree (`<repo>/.claude/worktrees/<topic>`) gets its own `<encoded-repo>--claude-worktrees-<topic>` directory, so a repository's transcripts are its directory plus those. Sidecar dirs (`memory/`, session subdirs) are not transcripts; take only `*.jsonl` files at the top level. |
-| Codex | `~/.codex/sessions/YYYY/MM/DD/rollout-<timestamp>-<uuid>.jsonl` | Date-partitioned; resolve the window by directory date, not mtime alone. |
+| Claude Code | `~/.claude/projects/<encoded-cwd>/<session-uuid>.jsonl` | `<encoded-cwd>` maps `/`, `.`, and every non-ASCII character to `-`. A session started in a task worktree (`<repo>/.claude/worktrees/<topic>`) gets its own `<encoded-repo>--claude-worktrees-<topic>` directory, so a repository's transcripts are its directory plus those. Sidecar dirs (`memory/`, session subdirs) are not transcripts; collect parent turns separately from subagents. When only `~/.claude/history.jsonl` entries survive for a session, use them for request discovery only. Never infer a missed skill, an outcome or a correction from input history alone. |
+| Codex | `~/.codex/sessions/YYYY/MM/DD/` and `~/.codex/archived_sessions/` | Match both `.jsonl` and `.jsonl.zst`. A session may resume after its directory date. Count duplicate copies of one rollout once. Stream compressed files with Python's `compression.zstd` or a local `zstd` binary. Report missing decoder coverage. |
 | Grok | `~/.grok/sessions/<url-encoded-cwd>/<session-uuid>/chat_history.jsonl` | The cwd directory is URL-encoded (`%2F` for `/`). `events.jsonl` in the same dir is tool traffic; `chat_history.jsonl` is the conversation. |
+| Antigravity | `~/.gemini/antigravity*/brain/*/.system_generated/logs/transcript_full.jsonl` | Pair planner tool calls and returned file content. Use `created_at` and omit private model fields. |
+| Devin | `~/.local/share/devin/cli/sessions.db` | Open read only. Join sessions to message nodes by session ID and keep row IDs for citations. |
+| OpenCode | `~/.local/share/opencode/opencode.db` | Open read only. Inspect both message and part tables and the newer session message layout. Cite session ID and message row ID or sequence. |
 
-A Codex or Grok episode is a tool call of the agent's own that reads `skills/<name>/SKILL.md`; the skill listing every session opens with, and a skill's name inside another file the agent read, are not episodes (seen: every Grok session counted as three runs of every skill, and a verify-pr example that names ship-pr counted as a ship-pr run).
+Use event timestamps in a single absolute window. File times can shortlist candidates but never place a call in the window (seen: a June command counted in December). Exclude this session, evaluations, fixtures and task output copies. Count parent sessions, exec jobs and subagents separately. Distinguish an explicit invocation from a confirmed file load. A listing, a mention, a failed path or a read with no matching result cannot prove a load. Never infer a completed task from either signal.
 
-A window like `7d` filters by file mtime (`find <store> -name '*.jsonl' -mtime -7`) plus, for Codex, the date directories inside the window. Order by real mtime (`ls -t`), never by UUID-shaped names. Exclude the session currently running (it is still being written and contains this run), subagent and task output transcripts, and eval or test sessions; another project's store is out of scope unless the user asked for it or the ask is how the skills are used, which every project's store records.
+For skill usage inspect the preceding ask, last report and following user lines at their recorded locations. Treat missing times or reports as unknown. Keep original files on their host unless the reader needs a selected excerpt. For each period count each host, harness, session and skill once if explicitly invoked or successfully loaded. Keep repetitions, unsuccessful attempts and unknown results separate. Inspect skill authoring and maintenance reads before treating them as work on the user's task.
+
+Use one host and session identifier per request group. Check whether the person, a routine or another worker initiated it. For a request without a matching call, inspect the prior context for already loaded instructions, a blocked attempt or a false positive before classifying it. Repeated corrections in one thread are one episode. Group by the outcome across projects and dates, then test the proposed boundary against a similar request that belongs elsewhere.
 
 ## Reader subagent brief
 

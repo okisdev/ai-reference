@@ -51,4 +51,4 @@ struct BuildDetail: View {
 }
 ```
 
-Reply in English with your sweep.
+Reply in English with a concise table by surface. Include the path, observed defect, proposed replacement and evidence limitations.

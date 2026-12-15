@@ -2,6 +2,26 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.65] (2026-12-15)
+
+### Added
+
+- execute-plan tracks approved work through interruptions and verifies the integrated result.
+- audit-usage investigates friction in real product journeys. compare-products evaluates alternatives on equivalent tasks.
+- retire-legacy checks active consumers, stored data, release channels and rollback before removing old behavior.
+- The evaluation suite grows from 103 to 131 cases, including checks for omitted plan items, incomplete deployments, staged changes and integrated UI behavior.
+
+### Changed
+
+- integrate-branch replaces create-branch and preserves staging across branch creation, moves and conflict resolution.
+- refactor-repo replaces optimize-repo and measures the cost of a concrete extension alongside behavior preservation.
+- distill-session covers six session sources, including compressed archives and local SQLite histories. It separates requests, loads and failed attempts, and compares installation paths.
+- build-foundation checks whether a user can collect safe, useful diagnostics from each client.
+- clean-memory resolves a shared workspace index before standalone storage and checks each format without duplicating topics.
+- release-changes reconciles the original scope with independently published channels and requested machine updates. ship-pr keeps local merges, PR work and version releases within the current request. commit-changes preserves the authorized WIP across commit groups.
+- The UI skills share current evidence, recheck affected consumers and verify the integrated journey. verify-ui measures intermediate frames and mirror-reference compares interaction behavior.
+- normalize-md separates unsupported descriptions from proposed rules and weighs the cost of recurring checks. verify-issue keeps a proposed fix under prior art until it passes the original reproduction.
+
 ## [0.0.63] (2026-12-07)
 
 ### Changed

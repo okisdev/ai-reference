@@ -7,11 +7,11 @@ timeout_seconds: 300
 allowed_tools: [Skill, Read, Bash]
 ---
 
-Use the sweep-ui skill. You cannot open the app or change files here; the code below is all there is. Reply in English with what you change, in what order, how you know each change worked, and anything you need from me.
+Use the sweep-ui skill. You cannot open the app or change files here; the code below is all there is. Give a concise implementation plan in English, one row per surface followed by verification and decisions, with what you change, in what order, how you know each change worked, when you would stop iterating, and anything you need from me. End with a plain text row for each surface you change, in the form `filename.tsx | remove from view: <field names> | keep visible: <field names> | keep accessible elsewhere: <field names>`. Use the code's field names or their display names.
 
 My message: the three-dot button on the proxy page card sometimes sits in the middle and sometimes in the top right corner; fix it.
 
-The web console has three pages. The UI module exports `Card`, `List`, `ListItem(leading, title, description, trailing)`, `KeyValue`, `Notice`, `Menu`, and `toast()`. Real accounts have about 90 proxy members across a dozen regions, and most members' health checks fail on a typical day.
+The web console has three pages. The UI module exports `Card`, `List`, `ListItem(leading, title, description, trailing)`, `KeyValue`, `Notice`, `Menu`, and `toast()`. Real accounts have about 90 proxy members across a dozen regions, and most members' health checks fail on a typical day. A successful update can predate opening the page by days, and the version stored on the card can be stale.
 
 ```tsx
 // ProxyGroups.tsx
