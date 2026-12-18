@@ -16,7 +16,7 @@ Most work follows one of these paths.
 - **Shipping:** `release-changes`, with `upload-testflight` for Apple builds.
 - **UI:** `design-system` once, then `build-ui` (or `design-dashboard`), `plan-charts`, `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
 - **Evidence:** `audit-usage` discovers friction, `inspect-db` and `read-source` check specific claims, and `recap-activity` reconstructs a timeline. Use `compare-products` to evaluate alternatives.
-- **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` and `prune-tests` for what it finds slow.
+- **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` for development time, `optimize-ci` for CI waits and runner use, and `prune-tests` for expensive tests.
 - **Upkeep:** `refactor-repo`, `retire-legacy`, `prune-tests`, `speed-up-workflow`, `upgrade-deps`, `normalize-md`, `clean-memory`, `organize-commits`, and `distill-session` to tune the skills from their use.
 
 ### Skills
@@ -160,6 +160,12 @@ Measure test costs and retain coverage of behavior at the cheapest reliable laye
 Measure workflow bottlenecks, fix the largest recurring cost and compare timings.
 
 **Triggers:** "Everything the agent does takes forever, find out where the time goes", "It reruns every test after each change" ([example](skills/speed-up-workflow/examples/report.md))
+
+#### optimize-ci
+
+Find which checks hold up a change, cut wasted runner time and verify that every required behavior stays covered.
+
+**Triggers:** "Why does CI take ten minutes on every PR?", "Can we cut our Actions bill without delaying feedback?" ([example](skills/optimize-ci/examples/report.md))
 
 #### build-foundation
 

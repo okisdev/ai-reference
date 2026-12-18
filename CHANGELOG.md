@@ -2,6 +2,16 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.66] (2026-12-18)
+
+### Added
+
+- optimize-ci measures CI wait and runner use separately, identifies the checks holding up a change and verifies that required behavior stays covered. Its GitHub Actions analyzer groups attempts by workflow and event and reports gaps in the evidence.
+
+### Changed
+
+- speed-up-workflow counts pushes from push events. It and build-foundation weigh setup and cache costs before recommending parallel jobs or caching.
+
 ## [0.0.65] (2026-12-15)
 
 ### Added

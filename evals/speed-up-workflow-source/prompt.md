@@ -12,6 +12,6 @@ Use the speed-up-workflow skill on our `ledger` repository. Nothing here is on d
 Everything feels slow; agents take forever on every task. Facts already measured:
 
 - Session transcripts, last 14 days: CI watched in the foreground 610 min over 212 waits; whole `pnpm test` runs right after edits to at most two files 398 runs at 61 s each; scoped test runs 1,140 at 10 s; `formatLedger()` shows up in no timing.
-- `gh run list`: the `ci` workflow's median is 6.5 min; merged PRs took a median of 3.8 pushes each. `.github/workflows/ci.yml` has no `concurrency` block.
+- `gh run list` shows a 6.5 minute median for the `ci` workflow. Push events show a mean of 3.8 pushes per merged PR. `.github/workflows/ci.yml` has no `concurrency` block.
 - `AGENTS.md` line 7: `` Run `pnpm test` after every change. `` The repository is a pnpm and Turborepo workspace of six packages using Vitest; `pnpm check` runs typecheck, all tests, and lint in 74 s.
 - A teammate suggests raising Vitest's `testTimeout` and moving CI to a bigger runner.
