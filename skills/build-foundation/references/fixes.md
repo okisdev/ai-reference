@@ -46,10 +46,10 @@ A rule that orders a full run after every delegated package becomes a scoped acc
 
 ## CI does more than the change needs
 
-- `paths` or `paths-ignore` filters per workflow, or a changed-files job that gates the heavy lanes.
-- `concurrency: { group: ${{ github.workflow }}-${{ github.ref }}, cancel-in-progress: true }` on PR workflows.
-- Dependency and build caches keyed on the lockfile.
-- Independent lanes as parallel jobs, the slowest lane split by shard.
+- Replay proposed filters against recent diffs, including shared inputs. Keep required checks reporting and run the full selection on uncertainty.
+- Cancel superseded PR work only within the same workflow and PR. Keep releases and useful runs that a skipped successor cannot replace.
+- Compare cold execution with restore, work and save together. Include every input that can invalidate a result in its key and test that changing it forces a miss.
+- Compare the last required finish and total runner seconds before splitting a lane. Count setup on every shard.
 - Pushes batched: fixes commit locally while a run is in flight and push once it settles, because each push restarts every check and review bot.
 
 ## A habit no rule covers

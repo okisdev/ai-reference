@@ -16,7 +16,7 @@ Why this is the bar: every number names its source, the largest shares are trace
 | Fixed sleeps around app launch | 96 | 310 | 19 s | 5% | sessions.py |
 | Test reruns with no edit between | 71 | 84 | 51 s | 4% | sessions.py |
 | CI per push (median `ci`) | 6.5 per run | 200 | | | `gh run list` |
-| Push rounds per merged PR | 3.8 median | 30 PRs | | | `gh pr list` |
+| Push rounds per merged PR | 3.8 mean | 30 PRs | | | 114 push events matched to PR branches |
 
 **Sources and fixes**
 
