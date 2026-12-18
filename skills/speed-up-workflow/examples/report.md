@@ -27,6 +27,6 @@ Why this is the bar: every number names its source, the largest shares are trace
 
 **Unchanged on purpose**: `pnpm check` keeps every lane and runs before each commit; the e2e lane stays in CI only. The 74 s check is a `prune-tests` candidate: 31 s of it is one Playwright spec, `export.spec.ts`.
 
-**Re-measure** on December 5: `python3 -I <this skill's directory>/scripts/sessions.py --project ~/src/ledger --since 2026-11-28`, expecting whole-suite runs after small edits near zero and push rounds per PR below 2.
+**Re-measure** on December 5. Run `python3 -I <this skill's directory>/scripts/sessions.py --project ~/src/ledger --since 2026-11-28` and expect whole-suite runs after small edits near zero. Match push events to the next 30 merged PRs and check that mean push rounds per PR fall below 2.
 
 Tree left uncommitted: `AGENTS.md`, `.github/workflows/ci.yml`, `scripts/preview.sh`.
