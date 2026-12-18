@@ -181,17 +181,25 @@ def requirements(root, branch):
 def gate_record(required, checks):
     unresolved = {}
     ends = {}
+    counts = Counter(name for name, _ in required)
     for name, app in required:
         matches = [c for c in checks if c["name"] == name and
                    (app in (None, -1) or (c.get("app") or {}).get("id") == app)]
+        if len(matches) == 1:
+            app = (matches[0].get("app") or {}).get("id")
+        label = name
+        if counts[name] > 1:
+            label = f"{name} (app {app})"
+            while label in counts:
+                label += f" (app {app})"
         if len(matches) != 1:
-            unresolved[name] = "missing" if not matches else "ambiguous"
+            unresolved[label] = "missing" if not matches else "ambiguous"
             continue
         check = matches[0]
         if check["conclusion"] not in ("success", "neutral", "skipped") or not check["completed_at"]:
-            unresolved[name] = check["conclusion"] or check["status"]
+            unresolved[label] = check["conclusion"] or check["status"]
         else:
-            ends[name] = max(ends.get(name, ""), check["completed_at"])
+            ends[label] = check["completed_at"]
     row = {"unresolved": unresolved, "observed_finishes": ends}
     if ends and not unresolved:
         last = max(ends.values())

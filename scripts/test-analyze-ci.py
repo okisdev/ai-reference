@@ -63,6 +63,20 @@ class TimingTests(unittest.TestCase):
 
 
 class GitHubTests(unittest.TestCase):
+    def test_same_name_from_two_required_apps(self):
+        required = [("build", 11), ("build", 22), ("lint", 33)]
+        checks = [dict(name=name, app={"id": app}, conclusion="success", completed_at=stamp(end))
+                  for (name, app), end in zip(required, (29, 30, 1))]
+        row = analyze.gate_record(required, checks)
+        self.assertEqual(row["lead_over_next_s"], 1)
+        self.assertEqual(row["last_observed"], ["build (app 22)"])
+        checks[0]["completed_at"] = stamp(30)
+        tied = analyze.gate_record(required, checks)
+        self.assertEqual(tied["lead_over_next_s"], 0)
+        self.assertCountEqual(tied["last_observed"], ["build (app 11)", "build (app 22)"])
+        checks[0]["conclusion"] = "failure"
+        self.assertEqual(analyze.gate_record(required, checks)["unresolved"], {"build (app 11)": "failure"})
+
     def test_ties_and_incomplete_gates(self):
         checks = [dict(name=n, app={"id": 11}, conclusion="success", completed_at=stamp(5))
                   for n in ("a", "b")]
