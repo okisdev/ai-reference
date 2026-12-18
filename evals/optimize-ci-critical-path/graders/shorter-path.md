@@ -3,4 +3,4 @@ type: llm
 weight: 2
 ---
 
-The answer distinguishes saving 13 runner minutes by removing duplicate work from shortening the 21 minute wait. Its proposed layout runs each task once per commit and finishes in about 13 minutes with build and e2e together or 14 with a separate e2e setup. Typecheck and unit run alongside that chain. They may share one 9 minute job or run in separate jobs. Both required names still report, or the replacement checks become required before retiring the original ones.
+Deleting the duplicate alone takes runner use from 34 to 21 minutes and leaves the wait at 21 minutes. The proposed steady state runs each task once, with the build and e2e chain alongside typecheck and unit. It finishes in about 13 minutes with build and e2e together or 14 with separate setup. Typecheck and unit may share a job. Ignore temporary duplication during rollout and seconds of gate overhead.
