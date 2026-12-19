@@ -16,7 +16,7 @@ Why this is the bar: it extends the mechanisms the repository already had instea
 | D2 result cache | holds | holds | second `make verify-generated` on an unchanged tree: cached |
 | D3 machine lock | missing | holds | `verify.sh:78` `verify_lock`; two concurrent `make verify-generated`: the second printed `waiting for verify-generated` then `cached` |
 | D4 device reuse | missing | holds | UI simulator erased on every run (`Makefile:71`) now erased only when the last UI run failed; emulator script reuses or resumes (create and cold boot 23 s and 970 MB, reuse 0 s, snapshot boot 4 s, the 2.6 GB snapshot not rewritten on exit) |
-| D5 repo tools | partial | holds | `make android-device-test` replaces the per-session scratch AVD agents built |
+| D5 repo tools | partial | holds | a clean profile ran `make android-device-test` twice with the same isolated account and emulator. A missing fixture path named the setup step. One offline edit reproduced the sync failure without production access |
 | D6 CI | n/a | n/a | every check run failed in 3 s on a billing hold; reported to the owner |
 | D7 release | holds | holds | `make release` refuses a dirty or unpushed tree and reuses the verify record |
 | D8 instructions | partial | holds | two lines added: wait for a running `make verify`; use the shared emulator, never `-no-snapshot` |
