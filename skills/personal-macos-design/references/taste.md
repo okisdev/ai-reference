@@ -22,7 +22,7 @@ The platform file beside this one adds or replaces entries for its platform. A p
 11. **Charts are varied and colored.** Data is shown as the chart form that fits the question (bars, areas, distributions, heatmaps, rings, ranked bars), in the categorical palette, sized to its panel, never as text or uniform thin lines, because those hide the shape of the data.
 12. **Every control is ours.** Menus, selects, date and time pickers, sliders, tooltips, confirmations, toasts and scrollbars come from the product's own components with the platform's behaviour inside them, never the platform's default look, because a default breaks the look the moment it opens; what the platform floats itself (iOS context menus and swipe actions, the share sheet, native scroll indicators, a menu bar item's menu) stays the platform's (seen: a native date picker, slider and title tooltip shipped, and the maintainer asked for "components we write ourselves").
 13. **Nothing moves unless asked.** Late data replaces its placeholder in place, hover never changes an element's size or position, a status that appears sometimes takes reserved space or overlays, and content opening in place carries its neighbours in the same animation, because a layout that jumps reads as broken (seen: "when I hover it pushes the content above open").
-14. **Switching is instant.** A tab, page or range keeps its last result on screen and refreshes in place; a revisit shows its cached data and scroll position at once, because a blank frame on every switch reads as a broken app.
+14. **Switching is instant.** Within an unchanged access scope keep the last authorized result on screen and refresh in place. Restore valid data and scroll on return. On an account or tenant change or loss of access, remove prior private data and actions immediately and keep only the neutral frame.
 15. **Said once, shaped alike.** Items of one kind share one geometry (height, columns, the trailing control in one place), and a value a whole group shares is said by the group, so the item that differs stands out.
 16. **A state never wears a control's shape.** A state is a word, a dot, or a badge (a tinted fill and its word, no border); anything that looks clickable is clickable, and a reference the product can show (a link, an id, a host) opens it, because a state shaped like a button invites a click that does nothing.
 17. **Safe and destructive never share a group.** What loses data sits apart, in the danger tone, behind a confirmation that names what is lost.
@@ -72,8 +72,8 @@ Each pattern names when it fits and what it costs.
 - Ease out; transform, scale and opacity only, with scoped property lists.
 - Under Reduce Motion every duration is zero, or as near zero as the platform allows.
 - Content opening in place is driven by the state change on a spring with no bounce, clipped to its own bounds, with its ancestors and siblings moving in the same animation; closing fades without sliding back.
-- A control that switches what a view shows keeps the last result dimmed to half opacity until the next arrives, then fades it back; the view keeps its height.
-- Live work is a dot matrix (5 by 5, blink periods 0.9 to 1.4 s); a figure that changes as it is watched rolls its digits; a loading surface draws its frame and placeholders shaped like the final content after 400 ms, with no stock spinner and no centered "Loading…".
+- Mark a pending choice immediately. A switch within the same scope holds the view height and dims the last result to half opacity until the next arrives. Keep the old identity with the old result and prevent ambiguous actions. Respect reduced motion when restoring opacity.
+- Live work is a dot matrix (5 by 5, blink periods 0.9 to 1.4 s); a figure that changes as it is watched rolls its digits; a first load without usable data draws its frame immediately and placeholders shaped like the final content after 400 ms, with no stock spinner and no centered "Loading…".
 
 ### Copy
 - Commands and menu items are title case, at most four words besides values; labels, descriptions and messages are sentence case; an ellipsis only when a command asks for more.
@@ -132,7 +132,7 @@ A reject line that restates a default yields to the product file. Each line here
 - A platform default control (menu, picker, slider, tooltip, confirmation) or default list style left in place → the product's own component.
 - A whole row lighting up on hover inside a card, or a hover fill that bleeds past its neighbours → commands revealed on hover, no fill.
 - A settings area or detail opened as a dialog over the content → it takes the content.
-- A view that blanks or changes height when its control switches → the last result stays dimmed, the height holds.
+- A same-scope switch that flashes a skeleton or blanks the view → hold the height and dim the last authorized result.
 - A control split from what it acts on → on the header row of the section it acts on.
 - A state stated in the header and again in the body → said once.
 - A filled button in a bar, row or header that does not finish a task → a soft button or a glyph.
