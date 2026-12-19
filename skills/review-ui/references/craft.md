@@ -6,8 +6,8 @@ Each rule gives a value or a test, then the failure it prevents.
 
 ## Layout
 
-- Put every spacing, size, and gap on a 4 point scale (4, 8, 12, 16, 24, 32, 48, 64); test by listing the distinct spacing values in the diff, any off the scale is a finding. Prevents drift where near-identical gaps (13, 15, 18) make a page look unfinished.
-- Group by proximity before lines or boxes: the gap inside a group is at most half the gap between groups. Prevents borders and cards used to repair spacing that never separated the groups.
+- Check structural gaps and insets against the product scale or a 4 point step when unspecified. Allow optical adjustments inside controls.
+- Where whitespace carries the grouping, aim for twice the inner distance between independent groups. Compare the actual edges again when columns stack.
 - Set nested radius to outer radius minus the padding between them (outer 16 with 6 padding gives inner 10); clamp at 0. Prevents corners that look pinched or fat where a child sits inside a rounded parent.
 - Size every interactive target to at least 40 by 40 points (44 on touch only surfaces); a smaller visual may extend its hit area with padding or a pseudo element. Prevents missed taps and misclicks.
 - Keep 8 points or more between adjacent interactive targets. Prevents a tap landing on the wrong neighbor.

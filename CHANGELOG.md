@@ -2,6 +2,17 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.67] (2026-12-19)
+
+### Added
+
+- Eval case: personal-web-design keeps distinct groups, shared page edges, and row density when columns stack in a dense workspace.
+
+### Changed
+
+- personal-web-design defines 4px layout steps, single-edge ownership across page, sibling layout, and surface, and spacing hierarchy that survives wrapping without altering matching row density or inner gaps.
+- design-system, build-ui, review-ui (including its craft layout rules), and verify-ui align on spacing ownership, group separation after wrapping, optical adjustments inside controls, and rendered border-box measurements across states.
+
 ## [0.0.66] (2026-12-18)
 
 ### Added
