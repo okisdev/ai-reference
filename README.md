@@ -14,6 +14,7 @@ Most work follows one of these paths.
 - **Change to merge:** `verify-issue` or `diagnose-root`, the change, then `ship-pr` (which composes `integrate-branch`, `commit-changes`, `create-pr`, `verify-pr`, `verify-pr-comments`, `approve-pr`).
 - **Backlog:** `triage-backlog`, then per item `adopt-pr`, `approve-pr`, and `ship-pr`; `draft-reply` writes what gets posted.
 - **Shipping:** `release-changes`, with `upload-testflight` for Apple builds.
+- **Product journeys** start with `design-experience` for the steps people take in an app, SDK or CLI. Use `build-web-app` to implement a web application or a feature across its layers and `audit-performance` to measure where users wait in a running product.
 - **UI:** `design-system` once, then `build-ui` (or `design-dashboard`), `plan-charts`, `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
 - **Evidence:** `audit-usage` discovers friction, `inspect-db` and `read-source` check specific claims, and `recap-activity` reconstructs a timeline. Use `compare-products` to evaluate alternatives.
 - **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` for development time, `optimize-ci` for CI waits and runner use, and `prune-tests` for expensive tests.
@@ -185,6 +186,12 @@ Inspect live data and schema drift with targeted SQL. Writes require explicit sc
 
 **Triggers:** "What's actually in the users table?", "Check the live schema against our drizzle schema" ([example](skills/inspect-db/examples/inspection.md))
 
+#### audit-performance
+
+Measure the time from an action to a usable result, isolate repeated work and check that a faster path stays correct as data grows.
+
+**Triggers:** "Why do larger accounts wait so long to open the app?", "Make scrolling smooth again" ([audit](skills/audit-performance/examples/audit.md), [fix](skills/audit-performance/examples/fix.md))
+
 #### audit-usage
 
 Rank friction in real user journeys using measured outcomes, cohorts and coverage gaps.
@@ -196,6 +203,18 @@ Rank friction in real user journeys using measured outcomes, cohorts and coverag
 Record shared design rules, product overrides, exemplars and checks.
 
 **Triggers:** "Turn our projects' design rules into one shared design system", "Write down how we design so you stop drifting" ([example](skills/design-system/examples/system.md))
+
+#### design-experience
+
+Design the path to a first result and back to unfinished work, including interruptions, access changes and developer setup.
+
+**Triggers:** "Rethink onboarding and what returning users see", "Make our CLI easier to set up and upgrade" ([product](skills/design-experience/examples/product.md), [developer](skills/design-experience/examples/developer.md))
+
+#### build-web-app
+
+Build a web app or feature from the first user action through business rules, data and a fresh read. Check the cost of repeated work, navigation across visits and the first real integration.
+
+**Triggers:** "Build a web app for collecting meter readings" ([new app](skills/build-web-app/examples/new-app.md)), "Let supervisors reopen a submitted inspection" ([existing feature](skills/build-web-app/examples/existing-feature.md))
 
 #### build-ui
 
