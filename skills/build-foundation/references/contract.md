@@ -39,6 +39,9 @@ Looked up from SKILL.md steps 4 to 6. Each pillar states what must hold, the fai
 - Holds: every task an instruction asks agents to repeat (a screenshot of a page, a preview with sample data, seeding a database, signing in a test account) has a script in the repository, named in the instruction file.
 - Prevents: each session writing its own scratch script with guessed sleeps and leftover state, then repeating it next session.
 - Check: transcripts show no scratch script reimplementing what an instruction demands; the instruction names the script.
+- Exercise the supported bootstrap from an isolated profile using pinned tools and existing caches. Check dependency installation, configuration discovery, database initialization and upgrade, an isolated test identity and a reproducible fixture. Keep live services out of the local default.
+- Remove one required value in the fixture. Require an actionable error naming the setting and setup entry without logging its value. Restore it and repeat setup without erasing edits or duplicating seed records.
+- Reproduce one reported problem with synthetic inputs, trace one route or worker independently and run the smallest related test. Compare local and deployed bindings, engine behavior and service substitutes. Keep parity checks explicit for differences that a local pass cannot prove.
 - Shape: one script per task that takes the target as an argument, waits on the real condition (a window drawn, a port open), and restores what it changed.
 
 ### D6. CI does only what the change needs

@@ -2,6 +2,18 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.68] (2026-12-19)
+
+### Added
+
+- design-experience plans first use, return and recovery in applications, SDKs and command line tools.
+- audit-performance traces user waits, identifies repeated work and checks gains against freshness and growth.
+- build-web-app covers new web applications and features across clients, business rules and storage. It checks the first useful result, independent reads and recovery from failed operations.
+
+### Changed
+
+- build-foundation checks local setup from a clean checkout. UI design and verification distinguish a refresh from a change in access and check transient content across navigation.
+
 ## [0.0.67] (2026-12-19)
 
 ### Added

@@ -1,4 +1,4 @@
-(({ view, content, placeholder, mark, trigger, event = 'click', duration = 1500 }) => {
+(({ view, content, placeholder, mark, watch = [], trigger, event = 'click', duration = 1500 }) => {
   const key = Symbol.for('verify-ui.interaction');
   if (window[key]) throw new Error('Read the previous observation before starting another.');
   if (!Number.isFinite(duration) || duration < 100 || duration > 10000) throw new Error('Use 100 to 10000 ms.');
@@ -7,6 +7,7 @@
   if (!find(view) || !find(content) || !find(trigger)) throw new Error('View, content and trigger must exist.');
   find(placeholder);
   find(mark);
+  for (const selector of watch) document.querySelectorAll(selector);
   const visible = (node, region) => {
     if (!node || !region || !node.getClientRects().length) return false;
     if (node.checkVisibility && !node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
@@ -45,6 +46,8 @@
       ms: Math.round(ms), pointer,
       visible: visible(box, rect) && visible(find(content), rect),
       placeholder: visible(find(placeholder), rect),
+      ...(watch.length && { watched: watch.map(selector =>
+        Array.from(document.querySelectorAll(selector)).some(node => visible(node, rect))) }),
       height: rect?.height ?? null,
       top: rect?.top ?? null,
       scroll: box?.scrollTop ?? null,

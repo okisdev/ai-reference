@@ -23,7 +23,11 @@ function page() {
   };
   const nodes = { panel: { ...node }, button: node, rows: { ...node }, skeleton: { ...node, hidden: true } };
   const arm = runInNewContext(script, {
-    AbortController, window: target, document: { ...target, querySelector: selector => nodes[selector] },
+    AbortController, window: target, document: {
+      ...target,
+      querySelector: selector => nodes[selector],
+      querySelectorAll: selector => Object.values(nodes).filter(node => node.match === selector),
+    },
     performance: { now: () => now }, innerWidth: 390, innerHeight: 844,
     getComputedStyle: node => ({ overflowX: 'visible', overflowY: 'visible', ...node.style }),
     requestAnimationFrame(callback) { tick = callback; },
@@ -33,7 +37,7 @@ function page() {
   });
   const options = { view: 'panel', trigger: 'button', content: 'rows', placeholder: 'skeleton' };
   return {
-    nodes, listeners, arm: () => arm(options), read: stop => target[key](stop),
+    nodes, listeners, arm: watch => arm({ ...options, watch }), read: stop => target[key](stop),
     input: (isTrusted, button = node) => listeners.get('click')({ isTrusted, type: 'click', composedPath: () => [button] }),
     frame(ms) { now = ms; tick(); },
     expire() { expire(); },
@@ -61,6 +65,27 @@ test('a transient placeholder and height jump survive identical endpoints', () =
   assert.equal(trace.inputs.length, 1);
   for (const field of ['missingMs', 'placeholderMs', 'heightChangesMs']) assert.deepEqual([...trace[field]], [16]);
   assert.equal(p.listeners.size, 0);
+});
+
+test('a stale row can flash under a new heading while content stays visible', () => {
+  const p = page();
+  p.nodes.rows.match = 'prior';
+  p.nodes.hiddenCopy = { ...p.nodes.rows, hidden: true };
+  p.arm(['prior', 'next', 'action']);
+  p.input(true);
+  p.nodes.rows.match = 'next';
+  p.frame(16);
+  p.nodes.late = { ...p.nodes.rows, match: 'prior' };
+  p.nodes.action = { ...p.nodes.rows, match: 'action' };
+  p.frame(32);
+  delete p.nodes.late;
+  p.frame(1500);
+  const trace = p.read();
+  assert.equal(trace.missingMs.length, 0);
+  assert.deepEqual(Array.from(trace.frames, frame => [...frame.watched]), [
+    [true, false, false], [false, true, false], [true, true, true], [false, true, true],
+  ]);
+  assert.equal(JSON.stringify(trace).includes('prior'), false);
 });
 
 test('clipped content and offscreen regions cannot prove visibility', () => {

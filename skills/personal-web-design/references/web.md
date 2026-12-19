@@ -29,7 +29,7 @@ What the web adds to [taste.md](taste.md), for browser apps and for desktop apps
 - Primitives live in one layer every page imports (Base UI composed with the `render` prop on React, the product's own components elsewhere), and a shared folder holds what every page must reuse (confirm dialog, empty and error state, copy to clipboard).
 - A native `<select>`, `<input type="date">`, `<input type="range">`, a `title` attribute as a tooltip, `window.confirm`, `alert()`, or a browser default menu never ships; the kit's select, date picker, slider, tooltip, confirm, and menu do.
 - A select always receives its options so it renders the chosen label, never the raw value.
-- The data hook keeps the previous result while a changed parameter loads (stale while revalidate) and reports that it is updating, so a view can dim instead of blanking; clearing data on every parameter change is what makes a switch flash.
+- Keep the previous result when a parameter changes or data refreshes within the same scope and announce the update. On account, tenant or permission changes clear ineligible data, cancel old work and reject late responses even if cancellation loses the race.
 - A text input shows a small clear control once filled, and a secret field has a reveal toggle.
 - Popups (menu, popover, tooltip, dialog) share one motion definition: opacity and scale from 95 percent over 150 ms.
 - Charts render through one shared chart frame and theme reading `var(--chart-N)`; entrance animation off.

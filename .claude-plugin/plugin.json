@@ -1,7 +1,7 @@
 {
   "name": "okisdev",
   "description": "Personal skills collection by okisdev",
-  "version": "0.0.67",
+  "version": "0.0.68",
   "author": {
     "name": "okisdev"
   },
@@ -34,6 +34,7 @@
     "./skills/read-source",
     "./skills/inspect-db",
     "./skills/audit-usage",
+    "./skills/audit-performance",
     "./skills/diagnose-root",
     "./skills/compare-products",
     "./skills/mirror-reference",
@@ -41,6 +42,8 @@
     "./skills/normalize-md",
     "./skills/clean-memory",
     "./skills/design-system",
+    "./skills/design-experience",
+    "./skills/build-web-app",
     "./skills/build-ui",
     "./skills/review-ui",
     "./skills/sweep-ui",
