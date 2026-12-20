@@ -15,6 +15,22 @@ Where hidden surfaces come from in each stack, and the code that marks a surface
 
 Search each surface's body for the branches a person can land in: an `if let error`, `catch`, `failure`, `isEmpty`, `isLoading`, `!available`, `unauthorized`, `permission`, `offline`, `notFound`, and `#if` platform splits. Each is a state of that surface and is reported with how to force it.
 
+## Language
+
+Text that commonly misses translation while every page looks finished. Search for each kind, then record its file, its trigger and where it gets its locale.
+
+| Place | What to look for |
+| --- | --- |
+| Outside the provider | a toast root, error boundary, not found page, splash or portal mounted above or beside the locale provider |
+| Inside components | default props and literals in the kit: close, clear, no results, pagination, calendar names |
+| Not drawn on the page | `aria-label`, `alt`, `title`, placeholders, page titles, share metadata, live region messages |
+| Sent by the server | error sentences, validation, notifications, email subject and body, text stored at write time in the sender's language |
+| Leaves the product | CSV headers, PDF and print views, calendar invites, file names, share text |
+| Owned by the platform | permission prompts, native menus, widgets, shortcuts, store listing |
+| Built at run time | joined fragments, keys assembled from a status, enum values printed raw, month or weekday arrays |
+
+In the catalogs, compare keys, placeholders and plural branches per locale, and list values identical to the source. An identical value may be correct (a brand, a shared word), so each is a candidate to check. Use the intended recipient or subscription preference for each background delivery. Exercise it with different sender and recipient languages. Distinguish a localized report from a machine export whose headers must stay stable.
+
 ## Signals of a surface off system
 
 - Its own header or footer: a bold title `Text` at the top, an `HStack` of Cancel and Done at the bottom, `.padding(16)` or `.padding(20)` around it, a `Divider()` under the title.

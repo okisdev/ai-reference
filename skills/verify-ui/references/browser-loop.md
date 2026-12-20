@@ -99,6 +99,23 @@ return arm({ view: '#panel', content: '#panel .rows', placeholder: '#panel .skel
 3. Read `window[Symbol.for('verify-ui.interaction')]?.()` until the status leaves `armed` or `recording`. Report status on each poll. The probe waits up to 30 seconds for trusted input and samples for 100 to 10000 ms with one second of grace. At 42 seconds read with `(true)` to stop, and report incomplete evidence. Read once before rearming. A missing probe, interruption, hidden page, no input, wrong viewport or insufficient samples leaves the claim unchecked.
 4. Compare the baseline, frame times, visible content, placeholders, view geometry, scroll offsets and marker movement with the invariant. Review the longest frame gap against an unchanged run on the same device. A recorded trace alone proves neither smoothness nor a performance regression. Verify the final selection and inspect a capture. A blank inside an ordinary switch fails even when both endpoints look right. On a security boundary discard the old content immediately, including hidden interactive or accessible remnants. Verify the neutral shell separately.
 
+## Locales
+
+Choose locales by what they break: the source, the longest translation, one right to left, and one in each other script the product ships. Name the locales left out.
+
+**Live switch.** Start with unsaved text in a field, a selected row, a scrolled list and an open dialog or menu, as far as the language control stays reachable.
+
+1. Arm the frame probe on a stable ancestor, with `watch` selectors for a marker in the old language and one in the new. In the same frames read `document.documentElement.lang` and `dir`, through a browser trace or a read-only frame sampler when the probe cannot.
+2. Switch with the product's control. Text, `lang`, `dir`, formatted dates and numbers, open overlays, the page title and accessible names change together. The draft, selection, focus and route stay.
+3. Switch twice quickly with the first catalog delayed, when the browser tool can throttle the network. The last choice wins.
+4. Reload, then open a second page. Check the promised persistence scope and first paint. For server rendered content check the initial document's language and direction against hydration and inspect warnings.
+
+**Pseudo locale.** Use the one the repository or its i18n library provides, selected the way the app selects any locale. It should bracket each message, accent its letters, lengthen it by 30 to 40 percent and leave placeholders and markup intact. Text without brackets bypassed the catalog unless it is data, a brand or a code. A missing closing bracket means the end is cut off, even when an ellipsis keeps the detail audit clean. Brackets in the middle of a sentence show joined fragments. With no pseudo locale, report the check as not run or, when fixing is authorized, propose a development-only one; never rewrite the page's text to imitate it.
+
+**Right to left.** Use a real locale with mixed content: a Latin name inside a sentence, a phone number, a code. Check reading order, focus order, arrow keys, directional icons and the side panels enter from. The detail audit reports overflow past the right edge only, so also compare each container's left edge with its children's.
+
+**Visual regression.** Capture before and after from the two builds with the same locale, route, data, viewport, theme, frozen clock and time zone, after `document.fonts.ready` and with animation settled. Confirm the locale's font rendered, because a fallback makes every glyph differ. Look at each differing region and label it intended or a defect. Different locales are never each other's baseline. Accept a new baseline only for a difference the request intended, and name it in the report.
+
 ## Viewport
 
 | Context | Size |

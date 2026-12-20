@@ -14,7 +14,7 @@ Most work follows one of these paths.
 - **Change to merge:** `verify-issue` or `diagnose-root`, the change, then `ship-pr` (which composes `integrate-branch`, `commit-changes`, `create-pr`, `verify-pr`, `verify-pr-comments`, `approve-pr`).
 - **Backlog:** `triage-backlog`, then per item `adopt-pr`, `approve-pr`, and `ship-pr`; `draft-reply` writes what gets posted.
 - **Shipping:** `release-changes`, with `upload-testflight` for Apple builds.
-- **Product journeys** start with `design-experience` for the steps people take in an app, SDK or CLI. Use `build-web-app` to implement a web application or a feature across its layers and `audit-performance` to measure where users wait in a running product.
+- **Product journeys** use `design-experience` for app, SDK and CLI flows, `build-web-app` for web features, `localize-app` for languages and `audit-performance` to measure waits.
 - **UI:** `design-system` once, then `build-ui` (or `design-dashboard`), `plan-charts`, `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
 - **Evidence:** `audit-usage` discovers friction, `inspect-db` and `read-source` check specific claims, and `recap-activity` reconstructs a timeline. Use `compare-products` to evaluate alternatives.
 - **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` for development time, `optimize-ci` for CI waits and runner use, and `prune-tests` for expensive tests.
@@ -215,6 +215,12 @@ Design the path to a first result and back to unfinished work, including interru
 Build a web app or feature from the first user action through business rules, data and a fresh read. Check the cost of repeated work, navigation across visits and the first real integration.
 
 **Triggers:** "Build a web app for collecting meter readings" ([new app](skills/build-web-app/examples/new-app.md)), "Let supervisors reopen a submitted inspection" ([existing feature](skills/build-web-app/examples/existing-feature.md))
+
+#### localize-app
+
+Add or review multilingual support across screens, APIs and notifications.
+
+**Triggers:** "Add multilingual support to this app", "Audit our i18n before adding another language" ([catalog](skills/localize-app/examples/typed-catalog.md), [review](skills/localize-app/examples/migration.md))
 
 #### build-ui
 

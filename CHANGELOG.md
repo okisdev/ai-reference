@@ -2,6 +2,18 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.69] (2026-12-20)
+
+### Added
+
+- localize-app covers multilingual applications from message contracts and locale selection through language changes and delivery to each recipient.
+
+### Changed
+
+- build-web-app checks server rendering and localized contracts. build-foundation checks catalogs in CI. audit-performance measures locale delivery and cache reuse. design-experience covers language selection and recovery.
+- build-ui writes whole translated messages, isolates text people wrote and mirrors directional gestures. design-system records the locale provider, built-in component text and fonts per language.
+- review-ui traces mixed language to its origin and judges wording for the region. sweep-ui finds untranslated text outside pages and settles terms across clients. verify-ui checks live language switches, pseudo locale captures and visual comparisons within one locale.
+
 ## [0.0.68] (2026-12-19)
 
 ### Added

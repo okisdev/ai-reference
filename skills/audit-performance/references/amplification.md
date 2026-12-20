@@ -41,6 +41,21 @@ Count first, then read the code that owns the count. A pattern here is a lead un
 - For a materialized result name the authoritative input and version. Compare fresh, corrected, deleted and rebuilt values with the source at that version. Measure rebuild latency, storage, backlog and the cost of fallback during a missed update.
 - Check listeners, timers and subscriptions after leaving the screen several times. A count that climbs with each visit explains a product that slows through the day.
 
+## Locales
+
+| Look for | Count | Usual repair | When it is the wrong repair |
+|---|---|---|---|
+| Every catalog in the entry bundle | Compressed message bytes sent against those the active locale uses on this route | Load the active locale, then split by route | A request per component replaces bytes with a chain of waits |
+| The active catalog requested after the app starts | Round trips before the first text in the right language | Send it with the server response or preload it | The text is already in the HTML and the client never renders it |
+| Locale data, polyfills or fonts for every language | Bytes per locale and script | Load what the runtime lacks and the script needs | Names or messages on screen use another script |
+| A cache varied on the raw language header or a whole cookie | Distinct keys per page against supported locales, with the hit rate | Resolve to a supported locale first and key by that | The response also differs by region, currency or account |
+| A localized result keyed without its locale | Locales served from one key | Add the resolved locale, or cache neutral data and format it after | Formatting costs more than the stored copies |
+| A language switch that refetches neutral data | Requests and bytes repeated per switch | Keep the data and replace messages and formats | The server returns translated content |
+
+- Measure the default locale, the heaviest catalog and one locale that falls back. Report the original catalog total and share of the entry. Subtract the selected pack once, then subtract any additional fallback actually needed. Show both savings when the default is its own fallback. Verify missing messages still resolve and count font transfers separately.
+- Serve catalogs under a content hash so a revisit reuses them and a release cannot pair new code with old messages. Purge or version every locale variant on a content change.
+- Report bytes as bytes. A smaller bundle is a modeled gain until the task is timed again on the same device and network.
+
 ## Reuse
 
 - Reuse comes after removing and bounding, because a cache over an unbounded read still pays it on every miss and after every write.
