@@ -49,6 +49,20 @@ Sign-out removes another person's route to the work on a shared device. Before s
 - **Finished:** confirm completion. Keep history reachable without asking the person to set things up again.
 - **Unavailable:** preserve safe input and give a retry at the failed step. Never present a failed read as an empty collection.
 
+## Language and region
+
+- **Start:** use an explicit choice first, then the device or browser language, then the product's default. Suggest a better match in that language without moving the person off a link they opened. Never infer language from location.
+- **Find it:** offer the switch before sign-in and in settings. List each language by its own name in its own script, never by a flag, and mark the control so it can be recognized without reading the current language.
+- Remember the choice at the promised scope, whether session, device or account. Preserve an existing account choice when it differs from the device. On shared equipment clear the departing person's work and restore the default.
+- **Separate it:** let language, region formats, time zone and currency change independently. Say what a region change affects before applying it, such as prices, availability or legal terms.
+- **Switch:** stay on the same record, step and scroll position with input, selection and uploads kept. Change text, direction, formats and the document language together. Announce the result in the new language and return focus to the control. Leave what the person wrote untranslated and unaltered.
+- **Undo:** keep the control in the same place after the switch, with the previous language one action away.
+- Keep the previous language and work intact on load failure. For example, say “German could not load. You are still using English. Your answers are here.” Offer “Try again” beside the message. If persistence alone failed, explain how long the choice will last.
+- **Missing translation:** show the original marked with its language and keep the action available. For consent, safety or legal text, do not ask for agreement to words the person cannot read. Offer an approved translation or a person who can help.
+- Identify the recipient and applicable language preference for each email, notification or receipt, including invitations to someone else.
+
+Check it by switching from a language the tester cannot read with a half finished form, failing the load once, undoing the switch, then opening the product as the next person on that device.
+
 ## At the edges of the journey
 
 - Compare narrow touch and wide keyboard paths with large text, long translations and reduced motion. Keep controls reachable and announce asynchronous results without moving focus away from a task in progress.

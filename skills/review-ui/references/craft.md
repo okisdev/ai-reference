@@ -77,6 +77,17 @@ Each rule gives a value or a test, then the failure it prevents.
 - Drop a unit repeated after every row's number before fixing its plural. Prevents polishing text that should not be there.
 - Make empty states state what belongs here and offer the next step; make success messages short and place them where the user looked. Prevents blank screens and missed confirmations.
 
+## Internationalization
+
+- Keep one interface language per view, accessible names, validation, page title and component defaults included; test by listing every string outside the active language with its origin. Prevents a translated page with a foreign button or announcement.
+- Leave brands, codes and text people wrote in their own language, mark a known different language with `lang`, and isolate inserted values from the sentence's direction. Prevents false translation findings, and punctuation that jumps across a mixed direction line.
+- Write for the region in the locale tag: Taiwan and Hong Kong wording differs from Mainland wording beyond the characters, as do Brazilian and European Portuguese. Test key terms against the product's glossary or the platform's own regional interface. Prevents converted text that reads as foreign to its audience.
+- Keep one form of address and one level of formality per locale (German du or Sie, Japanese polite form). Prevents a product that changes its voice between screens.
+- Change how an amount is written for the region, never its currency or value, and name the currency when its symbol is shared (US$ beside NT$). Prevents a price read in the wrong currency.
+- Take date order, hour cycle, separators and week start from the locale, and the time zone from the data or account. Prevents 03/04 read as the wrong day.
+- Use the punctuation, quotation marks and line breaking of the script, with no forced capitals or added letter spacing where the script has neither. Prevents half width punctuation in Chinese copy and broken joins in Arabic.
+- Measure overflow past both edges in right to left layouts, because the detail audit reports only the right edge. Prevents a clean audit over content cut off on the left.
+
 ## Accessibility
 
 - Use native elements first (button, a, input, select, dialog); a div with a click handler needs role, name, key handling, and focus, so replace it. Prevents controls that mouse works on and nothing else does.
