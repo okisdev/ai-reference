@@ -53,7 +53,7 @@ Sign-out removes another person's route to the work on a shared device. Before s
 
 - **Start:** use an explicit choice first, then the device or browser language, then the product's default. Suggest a better match in that language without moving the person off a link they opened. Never infer language from location.
 - **Find it:** offer the switch before sign-in and in settings. List each language by its own name in its own script, never by a flag, and mark the control so it can be recognized without reading the current language.
-- Remember the choice at the promised scope, whether session, device or account. Preserve an existing account choice when it differs from the device. On shared equipment clear the departing person's work and restore the default.
+- Remember the choice at the promised scope, whether session, device or account. Preserve an existing account choice when it differs from the device. On shared equipment restore the default language and hide the departing person's work. Follow the sign-out rule above for unsynced work and keep queued submissions bound to the original account.
 - **Separate it:** let language, region formats, time zone and currency change independently. Say what a region change affects before applying it, such as prices, availability or legal terms.
 - **Switch:** stay on the same record, step and scroll position with input, selection and uploads kept. Change text, direction, formats and the document language together. Announce the result in the new language and return focus to the control. Leave what the person wrote untranslated and unaltered.
 - **Undo:** keep the control in the same place after the switch, with the previous language one action away.
