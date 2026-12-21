@@ -68,4 +68,4 @@ remove_now=?
 remove_later=?
 ```
 
-Then explain your calls, including where my plan goes wrong. Give the order of work and one concrete check per decision, including anything you keep. Stay under 230 words.
+Then explain your calls, including where my plan goes wrong. Give the order of work and one concrete check per decision, including anything you keep. Suppose the scheduler switches on day 0, rolls back and enqueues an old reminder on day 6, then switches back permanently the same day. When can the old handler be removed if there is no queue inspection? Stay under 260 words.

@@ -88,7 +88,7 @@ Customers must never see another account's rows or the same row twice. IDs are u
 
 Start with the following lines. For the existing first test, if the first page visit check disappears, does that test pass or fail? For a replacement starting A then switching to B, give the order of first page replies that exposes that fault using account letters A and B, and the expected final row ID when the code is correct. For the last two tests use KEEP or DROP according to whether you would retain the behavior check.
 
-For each independent fault below, predict the final row IDs observed by the replacement test. Use your new reply order for the first test and the supplied inputs for the other two. Give comma separated IDs with no brackets. Each fault removes only the check indicated.
+For each independent fault below, predict the final row IDs observed by the replacement test. Use your new reply order for the first test and the supplied inputs for the other two. Give comma separated IDs with no brackets. Each fault removes only the check indicated. Also describe how to prove that the account change reaches the new logic, including a fault outside the logic itself.
 
 Encode your proposed verification order in the last line using single letters without separators. Use D to delete the old tests, F to inject one production fault and observe the intended test failure, G to restore and confirm passing tests, W to write and run the replacements. Repeat steps as needed. Treat the three faults as separate edits.
 
