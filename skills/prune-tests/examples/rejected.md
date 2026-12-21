@@ -14,5 +14,6 @@ Why each part fails:
 - `should be a lot faster now`: no baseline and no rerun with the same reporters, so the speedup is a guess.
 - `Also added tests for the new export path`: the pass removes cost; new coverage is a separate change.
 - No planted regression: the moved or rewritten tests were never shown to fail when their behavior breaks.
+- A helper copied into a test can pass after the product breaks. Verify the shipped caller uses the tested decision and exercise the connection separately.
 - No write-time fix: nothing stops the same sleeps and end-to-end tests from being written again, and the rule that runs the suite on every change was not weighed.
 - `All green`: no command, no counts, no wall time, and no determinism run.
