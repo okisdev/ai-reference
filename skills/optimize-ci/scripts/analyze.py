@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import time
@@ -78,36 +79,64 @@ def stats(values):
             "sum": sum(data)}
 
 
+def cohort_labels(labels, run_id, attempt):
+    # A version alone can select a toolchain. Collapse only a complete, run-bound release tuple.
+    run = f"run-{run_id}-{attempt}"
+    metadata = [v for v in labels if v.startswith(("run-", "version-", "packages-"))]
+    if (len(metadata) == 3 and len(labels) > 3 and run in metadata
+            and any(re.fullmatch(r"version-\d+\.\d+\.\d+(?:-[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?", v)
+                    for v in metadata)
+            and any(re.fullmatch(r"packages-[a-z0-9][a-z0-9-]*(?:[._][a-z0-9][a-z0-9-]*)*", v)
+                    for v in metadata)):
+        return sorted(v for v in labels if v not in metadata)
+    return sorted(labels)
+
+
 def job_record(job):
     steps = [{"name": s["name"], "result": s["conclusion"], "start": s["started_at"], "end": s["completed_at"],
               "seconds": seconds(s["started_at"], s["completed_at"])}
              for s in job.get("steps") or [] if s["conclusion"] != "skipped"]
+    created, start, end = job.get("created_at"), job["started_at"], job["completed_at"]
+    ran_step = any(s["start"] and (s["result"] == "success" or s["seconds"]) for s in steps)
+    if job.get("runner_id") or job.get("runner_name") or ran_step:
+        allocation = "assigned"
+    elif "runner_id" in job and "runner_name" in job:
+        allocation = "unassigned"
+    else:
+        allocation = "unknown"
     return {"name": job["name"], "id": job["id"], "labels": job.get("labels") or [],
-            "result": job["conclusion"], "start": job["started_at"], "end": job["completed_at"],
-            "seconds": seconds(job["started_at"], job["completed_at"]), "steps": steps}
+            "runner_id": job.get("runner_id"), "runner_group": job.get("runner_group_name"),
+            "allocation": allocation,
+            "result": job["conclusion"], "created": created, "start": start, "end": end,
+            "pre_start_s": seconds(created, start) if allocation == "assigned" else None,
+            "unassigned_s": seconds(created, end) if allocation == "unassigned" else None,
+            "seconds": seconds(start, end) if allocation == "assigned" else None, "steps": steps}
 
 
 def attempt_record(run, attempt, jobs):
     active = [job_record(j) for j in jobs if j["conclusion"] != "skipped"]
+    assigned = [j for j in active if j["allocation"] == "assigned"]
     current = run["run_attempt"] == attempt
     result = (run["conclusion"] or run["status"]) if current else "earlier_attempt"
     created = run["created_at"] if attempt == 1 else None
     row = {"run": run["id"], "url": run["html_url"], "attempt": attempt,
            "workflow": run["path"], "event": run["event"], "sha": run["head_sha"],
            "result": result, "created": created, "jobs": active,
-           "skipped_jobs": len(jobs) - len(active), "observed_runner_s": sum(j["seconds"] or 0 for j in active),
-           "untimed_jobs": sum(j["seconds"] is None for j in active)}
+           "skipped_jobs": len(jobs) - len(active), "observed_runner_s": sum(j["seconds"] or 0 for j in assigned),
+           "allocations": Counter(j["allocation"] for j in active),
+           "untimed_jobs": sum(j["seconds"] is None and j["allocation"] != "unassigned" for j in active)}
     failures = [j["end"] for j in active if j["end"] and j["result"] in ("failure", "timed_out")]
     if failures:
         row["first_failed_job_s"] = seconds(created, min(failures))
-    if not active or row["untimed_jobs"]:
+    if active and all(j["end"] for j in active):
+        end = max(j["end"] for j in active)
+        row["to_last_job_s"] = seconds(created, end)
+        row["last_jobs"] = [j["name"] for j in active if j["end"] == end]
+    if not assigned or row["untimed_jobs"]:
         return row
-    start = min(j["start"] for j in active)
-    end = max(j["end"] for j in active)
+    start = min(j["start"] for j in assigned)
     row["to_first_job_s"] = seconds(created, start)
-    row["to_last_job_s"] = seconds(created, end)
-    row["last_jobs"] = [j["name"] for j in active if j["end"] == end]
-    intervals = sorted((j["start"], j["end"]) for j in active)
+    intervals = sorted((j["start"], j["end"]) for j in assigned)
     busy = 0
     cursor = start
     for left, right in intervals:
@@ -126,32 +155,43 @@ def summarize(rows):
     for (workflow, event), group in groups.items():
         success = [r for r in group if r["result"] == "success" and r["attempt"] == 1]
         costs = Counter()
+        allocations = Counter()
         jobs = defaultdict(list)
         steps = defaultdict(list)
         for row in group:
             costs[row["result"]] += row["observed_runner_s"]
+            allocations.update(row["allocations"])
         for row in success:
             for job in row["jobs"]:
-                key = (job["name"], tuple(sorted(job["labels"])))
-                jobs[key].append(job["seconds"])
+                if job["allocation"] != "assigned":
+                    continue
+                labels = cohort_labels(job["labels"], row["run"], row["attempt"])
+                key = (job["name"], tuple(labels), job["runner_group"])
+                jobs[key].append(job)
                 for step in job["steps"]:
                     steps[key, step["name"]].append(step["seconds"])
         summaries.append({
             "workflow": workflow, "event": event,
             "attempts": Counter(r["result"] for r in group),
             "observed_runner_s": costs,
+            "allocations": allocations,
+            "unassigned_s": stats(j["unassigned_s"] for r in group for j in r["jobs"]),
             "no_active_jobs": sum(not r["jobs"] for r in group),
             "untimed_jobs": sum(r["untimed_jobs"] for r in group),
             "first_failed_job_s": stats(r.get("first_failed_job_s") for r in group),
             "success_first_attempt": {
                 "to_first_job_s": stats(r.get("to_first_job_s") for r in success),
                 "to_last_job_s": stats(r.get("to_last_job_s") for r in success),
-                "runner_s": stats(r["observed_runner_s"] for r in success if r["jobs"] and not r["untimed_jobs"]),
+                "runner_s": stats(r["observed_runner_s"] for r in success
+                                  if r["allocations"]["assigned"] and not r["untimed_jobs"]),
                 "last_jobs": Counter(name for r in success for name in r.get("last_jobs", [])),
-                "jobs": [{"name": name, "labels": labels, **stats(values)}
-                         for (name, labels), values in jobs.items()],
-                "steps": [{"job": name, "labels": labels, "step": step, **stats(values)}
-                          for ((name, labels), step), values in steps.items()]}})
+                "jobs": [{"name": name, "labels": labels, "runner_group": pool,
+                          "pre_start_s": stats(j["pre_start_s"] for j in values),
+                          **stats(j["seconds"] for j in values)}
+                         for (name, labels, pool), values in jobs.items()],
+                "steps": [{"job": name, "labels": labels, "runner_group": pool,
+                           "step": step, **stats(values)}
+                          for ((name, labels, pool), step), values in steps.items()]}})
     return summaries
 
 

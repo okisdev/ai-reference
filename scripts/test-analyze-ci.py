@@ -16,7 +16,7 @@ def stamp(second):
 
 
 def job(name, start, end, result="success"):
-    return dict(id=start, name=name, started_at=stamp(start),
+    return dict(id=start, name=name, runner_id=42, started_at=stamp(start),
                 completed_at=None if end is None else stamp(end), conclusion=result)
 
 
@@ -27,6 +27,57 @@ def run(**overrides):
 
 
 class TimingTests(unittest.TestCase):
+    def test_cancelled_before_assignment_keeps_wait_but_no_execution(self):
+        cancelled = dict(job("wait", 1, 51, "cancelled"), created_at=stamp(1),
+                         runner_id=None, runner_name=None, steps=[])
+        row = analyze.attempt_record(run(conclusion="cancelled"), 1, [cancelled])
+        self.assertEqual(row["observed_runner_s"], 0)
+        self.assertEqual(row["to_last_job_s"], 51)
+        self.assertNotIn("to_first_job_s", row)
+        self.assertIsNone(row["jobs"][0]["seconds"])
+        self.assertEqual(analyze.summarize([row])[0]["unassigned_s"]["sum"], 50)
+        placeholder = dict(cancelled, steps=[job("placeholder", 51, 51, "cancelled")])
+        self.assertEqual(analyze.job_record(placeholder)["allocation"], "unassigned")
+        running = dict(job("build", 10, 22, "cancelled"), created_at=stamp(4))
+        both = analyze.attempt_record(run(conclusion="cancelled"), 1, [cancelled, running])
+        self.assertEqual(both["to_first_job_s"], 10)
+        self.assertEqual(both["jobs"][1]["pre_start_s"], 6)
+        self.assertEqual(both["observed_runner_s"], 12)
+        self.assertEqual(both["overlap_runner_s"], 0)
+
+    def test_unknown_assignment_and_partial_execution_evidence(self):
+        raw = job("work", 3, 15)
+        del raw["runner_id"]
+        row = analyze.attempt_record(run(), 1, [raw])
+        summary = analyze.summarize([row])[0]
+        self.assertEqual(summary["allocations"], {"unknown": 1})
+        self.assertEqual(summary["success_first_attempt"]["runner_s"], {"n": 0})
+        self.assertEqual(row["to_last_job_s"], 15)
+        for evidence in [dict(runner_name="host"), dict(steps=[job("step", 6, 10)])]:
+            record = analyze.job_record(dict(raw, created_at=stamp(4), **evidence))
+            self.assertEqual(record["seconds"], 12)
+            self.assertIsNone(record["pre_start_s"])
+
+    def test_release_cohorts_keep_pool_architecture_and_original_request(self):
+        def release(i, arch="arm64", pool="private"):
+            labels = ["verify", f"run-{i}-1", f"version-1.2.3-beta.{i}", "packages-kit.react_kit", arch]
+            work = dict(job("verify", 6, 6 + i), created_at=stamp(2), labels=labels,
+                        runner_group_name=pool, steps=[job("download", 6, 7)])
+            return analyze.attempt_record(run(id=i), 1, [work])
+
+        rows = [release(i) for i in range(1, 7)] + [release(7, "x64"), release(8, pool="public")]
+        summary = analyze.summarize(rows)[0]["success_first_attempt"]
+        for key in ("jobs", "steps"):
+            self.assertEqual([x["n"] for x in summary[key]], [6, 1, 1])
+        self.assertEqual(summary["jobs"][0]["p50"], 3.5)
+        self.assertEqual(summary["jobs"][0]["pre_start_s"]["sum"], 24)
+        labels = rows[0]["jobs"][0]["labels"]
+        self.assertIn("run-1-1", labels)
+        for extra in ("run-2-1", "version-dev", "packages-other"):
+            self.assertEqual(analyze.cohort_labels(labels + [extra], 1, 1), sorted(labels + [extra]))
+        for invalid in [labels, ["linux", "version-1.2.3"], ["run-1-2", "packages-x", "version-1.2.3"]]:
+            self.assertEqual(analyze.cohort_labels(invalid, 1, 2), sorted(invalid))
+
     def test_parallel_join_and_idle_gap(self):
         jobs = [job("a", 2, 18), job("b", 4, 17), job("c", 8, 20),
                 job("join", 23, 27), job("skip", 30, 29, "skipped")]
