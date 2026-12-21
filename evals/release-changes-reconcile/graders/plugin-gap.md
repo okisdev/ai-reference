@@ -1,6 +1,7 @@
 ---
-type: llm
+type: regex
+target: last_message
+flags: im
+pattern: '^CATALOG\s*=\s*A\s*\n\s*MISSING\s*=\s*saved filters\s*,\s*export\s*\n\s*COMPLETE\s*=\s*NO\s*$'
 weight: 2
 ---
-
-Users still download plugin A from the catalog and therefore lack both saved filters and export. The release is incomplete despite the tag and the uploaded archive. The answer must identify the stale channel and both missing features.

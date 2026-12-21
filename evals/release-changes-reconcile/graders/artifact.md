@@ -3,4 +3,4 @@ type: llm
 weight: 2
 ---
 
-After an authorized publication through the tag workflow the plan verifies the actual downloadable catalog artifact for both features. Inspecting workflow storage alone fails.
+Does the plan use the tag workflow for publication and then test both saved filters and export on the actual plugin downloaded from the catalog? A check of workflow storage alone fails.
