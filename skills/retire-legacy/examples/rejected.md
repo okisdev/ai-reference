@@ -6,3 +6,4 @@ Reject this review because none of its evidence establishes that retirement is s
 - Establish which versions and failure paths report over a representative window before counting silence as zero.
 - Exercise existing state, mixed clients, fallback and rollback before relying on installation tests.
 - Give each path its own decision and revisit trigger tied to evidence and published support commitments.
+- Verify a fresh install independently after deleting upgrade code. An upgraded store can hide a missing initializer.
