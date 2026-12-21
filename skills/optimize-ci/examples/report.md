@@ -17,3 +17,7 @@ At `.github/workflows/check.yml:68` the installer ran before task selection. Mov
 The 430 runner seconds saved are measured on those pairs. The one second difference in median wait is inside the control spread. Four busy pairs added 2s each for planning. A shared config edit selected every app, a missing base ran the full build and a broken app failed the required gate. No failed or cancelled trials outside the deliberate failure.
 
 A third shard would add setup on every run. Revisit only if a paired trial reduces the required finish beyond control noise at the agreed cost. Repeat `python3 -I <this skill's directory>/scripts/analyze.py --workflow check.yml --days 14` next week. Revert the selection change on any false skip.
+
+## Delayed release verification
+
+On a matched release, a read only registry probe held dispatch for 300s. The worker took 20s to start, executed for 10s and shut down in 5s. The required download and digest check finished at 330s. The provider recorded 35s of VM lifetime. The prior worker spent the same 300s polling on the machine. Moving that poll saved 300s of machine time with no earlier finish. No invoice was available. A cancelled attempt acquired no runner but left an idle VM, counted separately. A stale callback launched nothing and a mismatched download blocked promotion.

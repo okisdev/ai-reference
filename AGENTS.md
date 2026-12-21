@@ -6,7 +6,12 @@ Agent skills published through `npx skills` and as a Claude Code plugin; README.
 
 - `npm install --no-save js-yaml && node scripts/validate-skills.mjs`: asserts frontmatter, the 20 KiB `SKILL.md` cap, probe parameters, the diet boilerplate, a routing case per skill, script and dash rules in `skills/` and `evals/` markdown, the `plugin.json` and README listings, and standing alone; run it before shipping any change, and CI runs it on every PR touching skills or evals.
 - `python3 scripts/check-probes.py`: runs every Context probe in an empty directory and a repository without a remote, under bash and zsh (zsh must be installed); it passes before shipping.
-- `claude plugin eval . --trust-plugin --allow-tools Bash --no-publish --judge-model sonnet --case '<skill>-*'`: passes the cases a change can affect (the skill's routing case when its description changes, the quality case of each rule it touches, and the routing cases of neighbors a description change could steal from) before shipping, and the full suite once per version bump, judged by sonnet because the default haiku judge fails answers that meet a criterion; a case with an open flaky issue is reported, not blocking.
+- Before shipping, run `claude plugin eval . --trust-plugin --allow-tools Bash --no-publish --judge-model sonnet --case '<case>'` for changed cases and the quality cases of affected rules across the whole PR, because a version bump alone says nothing about affected behavior.
+- When a description changes, include its routing case and neighboring routes it could steal.
+- Use `--ablation none` for regression checks and keep the comparison against the no-plugin baseline when establishing or revising what a case measures.
+- Batch selected case folders under a temporary `--eval-dir` inside the plugin and remove it afterward. Reuse passing results while the inputs they cover remain unchanged.
+- Report failures covered by an open flaky issue with its link and block on other failures.
+- Run the full suite separately on a weekly schedule when skill or eval inputs have changed, because narrow checks can miss interactions between unrelated routes. Keep that run off the release path.
 - `npx skills add <repo> -l`: lists the skill before shipping, which proves the consumer-side CLI parses its frontmatter.
 - `python3 scripts/test-memory-scripts.py`: passes when a change touches the `check.py`, `resolve.py`, or `audit.py` of `clean-memory`.
 - `python3 scripts/test-measure.py`: passes when a change touches `skills/normalize-md/scripts/measure.py`.

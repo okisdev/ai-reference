@@ -13,4 +13,5 @@ What is wrong:
 - `raised testTimeout`: a timeout raised to go faster hides a race and is forbidden; a slow or flaky test is a finding for `prune-tests` or the owner.
 - `a larger machine`: pays for the symptom while the source (a whole suite on every change, a push per fix) keeps multiplying it.
 - `about 40% faster`: a saving claimed with no before and after measured the same way.
+- Fewer scheduled files alone cannot establish correctness. A fixture read as data must still invalidate its consumer even if the fixture also matches the test glob.
 - `suggest the team try to run fewer tests`: advice instead of a fix at the source; the instruction line that orders the whole suite per change is rewritten into the scoped command plus the gate before commit, and the scoped command is run once to prove it works.

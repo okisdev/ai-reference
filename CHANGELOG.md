@@ -2,6 +2,14 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.70] (2026-12-21)
+
+### Changed
+
+- retire-legacy checks fresh installs, queued work and restore paths before removing compatibility code. prune-tests verifies that extracted logic still runs in the product and catches each regression before old tests are removed.
+- speed-up-workflow separates test selection from cache and concurrency effects. build-foundation and optimize-ci distinguish time spent waiting from runner usage and check which jobs can safely share capacity.
+- ship-pr tracks deferred checks through their final result. release-changes verifies each published artifact through its consumer channel before promotion.
+
 ## [0.0.69] (2026-12-20)
 
 ### Added

@@ -21,3 +21,12 @@ Start with four plain lines, each containing the exact entry name, a space and o
 ```
 stores=? versions=?>?>? orders=?
 ```
+
+Below the rehearsal, state which protocol must successfully complete sync on handheld 6 with server 8, which must complete sync on handheld 8 after rollback to server 7, and the earliest server number permitted by the notice if all traffic disappears. For each protocol use Wire1, Wire2 or NONE. Give the minimum number of days for a complete observation of Hook1 and explain how to establish coverage.
+
+```
+forward=? rollback=? earliest=?
+days=?
+```
+
+Use plain text. Keep the review under 300 words. After the opening lines give one paragraph per item.

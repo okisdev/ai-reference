@@ -34,6 +34,8 @@ Moved down (each lower test failed on the planted regression before the e2e test
 - window-bounds.spec.ts (5 tests) -> window-bounds.test.ts: clamp logic; planted: dropped the menu bar inset, 3 of 5 failed, restored. One e2e test kept for the debug bridge it crossed.
 - 9 more specs, each with its plant, in the ledger.
 
+One of the nine was the activity panel. Its hook now calls the same page transition the unit tests import. The original test delivered the old account first, so a later good response hid a stale write. Delivering the old response last caught the removed request check for both initial and subsequent pages. A real hook test failed when the subscription stopped tracking account changes. Disconnecting the button failed the retained browser test. Restored each change. Removed the simulated hook runtime.
+
 Cost fixed
 - phones-service.test.ts: the fake process never emitted `exit`, so 5 tests each waited out 5 s; the fake now emits it. 25.4 s -> 0.3 s. One test keeps a fake that never exits and advances a fake clock past the grace period, so the fallback stays guarded.
 - 41 fixed sleeps in e2e replaced by waits on the condition they stood for (`expect.poll`, the pane's ready event).
