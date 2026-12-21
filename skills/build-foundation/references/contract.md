@@ -49,12 +49,15 @@ Looked up from SKILL.md steps 4 to 6. Each pillar states what must hold, the fai
 - Holds: docs-only changes skip heavy work where replay shows a real saving, all required checks still report and docs do not feed the job. Cancel superseded PR work where the successor replaces it. Limit installs to the packages a job uses. Keep caches only when restore, execution and save together beat a cold run. Exclude untrusted caches from releases and check for timestamp invalidation on fresh checkouts. Parallelize or shard when the measured wait justifies the repeated setup and runner use. Pin actions to commits, schedule work only as often as its result is read and check recent runs for failures before the gate starts.
 - Prevents: runner minutes and wall time spent on runs nobody reads, and a PR waiting on a full install it does not need.
 - Check: `audit.py` reports workflows without concurrency, path filters, caches, or commit pins; step timings from `gh run view` show where a job's time goes.
+- Verify a cold native runner, the pinned tool versions and a cache miss. Check that a fork cannot obtain signing access or write a trusted cache. Keep approved publishing identities on compatible runners.
+- Check that a cancelled or superseded job releases reservations and that a capacity or budget hold leaves the required result pending. Treat unknown or unsupported labels as a routing failure.
 
 ### D7. Release is one command that refuses unsafe states
 
 - Holds: one release command refuses a dirty tree, an unpushed head, or a version not above the published one; verifies the commit it ships, by D2's record or by running the gate, because a release that verifies nothing ships whatever the last edit broke; times each phase; runs long external waits (store processing) in the background with a status command.
 - Prevents: releases rebuilt from an unreproducible tree, reverified needlessly, or blocking a session for an hour of store processing.
 - Shape: read the deploy records first (the platform's deployments list shows each deploy's source and time), so a guard matches how deploys actually happen, from a laptop or from CI after a merge.
+- Require the release command to distinguish accepted uploads from retrievable content and a working consumer. Test a missing artifact and a wrong digest before trusting promotion.
 - Check: the command's own refusals; its phase timestamps in the log. A release flow outside the repository (a tag and a release skill, or a package manager's publish) counts when its refusals are mechanical and the instruction file names the command that has them (`pnpm publish` refuses a dirty, unpushed, or off-branch tree; `npm publish` and `--no-git-checks` skip those refusals).
 
 ### D8. The instruction file points at mechanisms

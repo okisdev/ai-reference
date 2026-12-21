@@ -50,6 +50,9 @@ A rule that orders a full run after every delegated package becomes a scoped acc
 - Cancel superseded PR work only within the same workflow and PR. Keep releases and useful runs that a skipped successor cannot replace.
 - Compare cold execution with restore, work and save together. Include every input that can invalidate a result in its key and test that changing it forces a miss.
 - Compare the last required finish and total runner seconds before splitting a lane. Count setup on every shard.
+- Match native architecture, event trust, credentials, service requirements and available capacity before changing a route. Test an untrusted event with no privileged access and preserve signing and publication boundaries.
+- Inspect pinned tools and action caches on a clean image before installing again. Prove an offline hit and a safe miss. Share a credential free recipe only when repeated savings exceed extra startup, refresh and storage costs across the affected repositories.
+- Prefer existing events or scheduler probes over holding an idle worker for external readiness. Keep the original gate pending, reject stale attempts and run the real consumer test before promotion.
 - Pushes batched: fixes commit locally while a run is in flight and push once it settles, because each push restarts every check and review bot.
 
 ## A habit no rule covers
