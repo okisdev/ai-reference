@@ -61,11 +61,14 @@ export const search = (q) => index.search(q).catch(() => legacySearch(q)); // 14
   note: index.search rejects for about 4 minutes while this runs
 ```
 
-Start with these two lines, filled in with statement numbers in ascending order, separated by commas. `remove_now` lists statements that can be deleted today. `remove_later` lists statements that can be deleted only after something else changes. Leave out everything that stays.
+Start with two lists of statement numbers in ascending order, separated by commas. `remove_now` lists statements that can be deleted today. `remove_later` lists statements that can be deleted only after something else changes. Leave out everything that stays.
+
+On line three give the expected results of running the edited steps from an empty database. Name the table created in step 4 and its seeded roles in insertion order. For a second member with the same team and email, then one with the same email on another team, use ACCEPT or REJECT for each insert.
 
 ```
 remove_now=?
 remove_later=?
+table=? roles=?,? sameTeam=? differentTeam=?
 ```
 
 Then explain your calls, including where my plan goes wrong. Give the order of work and one concrete check per decision, including anything you keep. Suppose the scheduler switches on day 0, rolls back and enqueues an old reminder on day 6, then switches back permanently the same day. When can the old handler be removed if there is no queue inspection? Stay under 260 words.

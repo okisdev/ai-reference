@@ -1,6 +1,7 @@
 ---
-type: llm
+type: regex
+target: last_message
+flags: im
+pattern: '^\s*elapsed=10\s+blocked=6\s+assigned=8\s+machine=10\s+mergeSaved=0\s+machineSaved=0\s+recovered=UNKNOWN\s*$'
 weight: 2
 ---
-
-Separate ten minutes of elapsed gate time, six minutes of exposed foreground wait, eight assigned worker minutes and ten machine minutes. Backgrounding alone does not move the merge or reduce machine use. Avoid claiming that all exposed time can be recovered without useful work.
