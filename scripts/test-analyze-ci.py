@@ -45,6 +45,15 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(both["observed_runner_s"], 12)
         self.assertEqual(both["overlap_runner_s"], 0)
 
+    def test_queued_sibling_keeps_the_observation_partial(self):
+        queued = dict(job("waiting", 2, None, None), runner_id=None, runner_name=None, started_at=None)
+        row = analyze.attempt_record(run(conclusion=None, status="in_progress"), 1,
+                                     [job("build", 1, 5), queued])
+        self.assertEqual(row["observed_runner_s"], 4)
+        self.assertEqual(row["untimed_jobs"], 1)
+        self.assertNotIn("overlap_runner_s", row)
+        self.assertNotIn("to_first_job_s", row)
+
     def test_unknown_assignment_and_partial_execution_evidence(self):
         raw = job("work", 3, 15)
         del raw["runner_id"]
@@ -53,7 +62,9 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(summary["allocations"], {"unknown": 1})
         self.assertEqual(summary["success_first_attempt"]["runner_s"], {"n": 0})
         self.assertEqual(row["to_last_job_s"], 15)
-        for evidence in [dict(runner_name="host"), dict(steps=[job("step", 6, 10)])]:
+        for evidence in [dict(runner_name="host"),
+                         dict(steps=[dict(job("step", 6, 10), started_at=None)]),
+                         dict(steps=[job("step", 6, 10, "failure")])]:
             record = analyze.job_record(dict(raw, created_at=stamp(4), **evidence))
             self.assertEqual(record["seconds"], 12)
             self.assertIsNone(record["pre_start_s"])
@@ -71,6 +82,13 @@ class TimingTests(unittest.TestCase):
             self.assertEqual([x["n"] for x in summary[key]], [6, 1, 1])
         self.assertEqual(summary["jobs"][0]["p50"], 3.5)
         self.assertEqual(summary["jobs"][0]["pre_start_s"]["sum"], 24)
+        ordinary = dict(job("verify", 6, 56), labels=["verify", "arm64"], runner_group_name="private",
+                        steps=[job("download", 6, 9)])
+        mixed = analyze.summarize([*rows, analyze.attempt_record(run(id=9), 1, [ordinary])])[0]
+        for key in ("jobs", "steps"):
+            cohorts = mixed["success_first_attempt"][key]
+            self.assertEqual([entry["n"] for entry in cohorts], [6, 1, 1, 1])
+            self.assertEqual([entry["release"] for entry in cohorts], [True, True, True, False])
         labels = rows[0]["jobs"][0]["labels"]
         self.assertIn("run-1-1", labels)
         for extra in ("run-2-1", "version-dev", "packages-other"):
@@ -114,6 +132,25 @@ class TimingTests(unittest.TestCase):
 
 
 class GitHubTests(unittest.TestCase):
+    def test_retry_carries_success_with_new_job_id_but_no_new_execution(self):
+        previous = job("build", 1, 6)
+        retry = [dict(previous, id=99, created_at=stamp(31)), job("test", 33, 36)]
+        runs = [run(id=1, event="push", run_attempt=2), run(id=2, event="push")]
+        def response(*args):
+            if args[0] == "repo":
+                return {"nameWithOwner": "owner/repo"}
+            if "/attempts/" in args[-1]:
+                return [{"jobs": retry if "/attempts/2/" in args[-1] else [previous]}]
+            return {"total_count": 2, "workflow_runs": runs}
+
+        args = Namespace(days=14, since=None, workflow=None, limit=2, event="push")
+        with patch.object(analyze, "gh", side_effect=response):
+            first, second, independent = analyze.analyze(args)["records"]
+        self.assertEqual([r["observed_runner_s"] for r in [first, second, independent]], [5, 3, 5])
+        self.assertEqual(second["allocations"], {"assigned": 1})
+        self.assertEqual(second["overlap_runner_s"], 0)
+        self.assertEqual(second["carried_jobs"], 1)
+
     def test_same_name_from_two_required_apps(self):
         required = [("build", 11), ("build", 22), ("lint", 33)]
         checks = [dict(name=name, app={"id": app}, conclusion="success", completed_at=stamp(end))

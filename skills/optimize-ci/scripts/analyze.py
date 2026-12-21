@@ -97,7 +97,7 @@ def job_record(job):
               "seconds": seconds(s["started_at"], s["completed_at"])}
              for s in job.get("steps") or [] if s["conclusion"] != "skipped"]
     created, start, end = job.get("created_at"), job["started_at"], job["completed_at"]
-    ran_step = any(s["start"] and (s["result"] == "success" or s["seconds"]) for s in steps)
+    ran_step = any(s["result"] == "success" or s["seconds"] for s in steps)
     if job.get("runner_id") or job.get("runner_name") or ran_step:
         allocation = "assigned"
     elif "runner_id" in job and "runner_name" in job:
@@ -124,7 +124,8 @@ def attempt_record(run, attempt, jobs):
            "result": result, "created": created, "jobs": active,
            "skipped_jobs": len(jobs) - len(active), "observed_runner_s": sum(j["seconds"] or 0 for j in assigned),
            "allocations": Counter(j["allocation"] for j in active),
-           "untimed_jobs": sum(j["seconds"] is None and j["allocation"] != "unassigned" for j in active)}
+           "untimed_jobs": sum(not j["end"] or (j["seconds"] is None and j["allocation"] != "unassigned")
+                               for j in active)}
     failures = [j["end"] for j in active if j["end"] and j["result"] in ("failure", "timed_out")]
     if failures:
         row["first_failed_job_s"] = seconds(created, min(failures))
@@ -166,7 +167,7 @@ def summarize(rows):
                 if job["allocation"] != "assigned":
                     continue
                 labels = cohort_labels(job["labels"], row["run"], row["attempt"])
-                key = (job["name"], tuple(labels), job["runner_group"])
+                key = (job["name"], tuple(labels), job["runner_group"], len(labels) < len(job["labels"]))
                 jobs[key].append(job)
                 for step in job["steps"]:
                     steps[key, step["name"]].append(step["seconds"])
@@ -185,13 +186,13 @@ def summarize(rows):
                 "runner_s": stats(r["observed_runner_s"] for r in success
                                   if r["allocations"]["assigned"] and not r["untimed_jobs"]),
                 "last_jobs": Counter(name for r in success for name in r.get("last_jobs", [])),
-                "jobs": [{"name": name, "labels": labels, "runner_group": pool,
+                "jobs": [{"name": name, "labels": labels, "runner_group": pool, "release": release,
                           "pre_start_s": stats(j["pre_start_s"] for j in values),
                           **stats(j["seconds"] for j in values)}
-                         for (name, labels, pool), values in jobs.items()],
-                "steps": [{"job": name, "labels": labels, "runner_group": pool,
+                         for (name, labels, pool, release), values in jobs.items()],
+                "steps": [{"job": name, "labels": labels, "runner_group": pool, "release": release,
                            "step": step, **stats(values)}
-                          for ((name, labels, pool), step), values in steps.items()]}})
+                          for ((name, labels, pool, release), step), values in steps.items()]}})
     return summaries
 
 
@@ -282,15 +283,35 @@ def analyze(args):
     runs = listing["workflow_runs"]
     errors = []
     deadline = time.monotonic() + 300
-    attempts = {(r["id"], n): r for r in runs for n in range(1, r["run_attempt"] + 1)}
+    attempts = [(r["id"], n) for r in runs for n in range(1, r["run_attempt"] + 1)]
 
     def fetch_attempt(key):
         run_id, attempt = key
-        jobs = pages(f"{root}/actions/runs/{run_id}/attempts/{attempt}/jobs", "jobs")
-        return attempt_record(attempts[key], attempt, jobs)
+        return pages(f"{root}/actions/runs/{run_id}/attempts/{attempt}/jobs", "jobs")
 
     records = collect(attempts, fetch_attempt, "attempts", errors, deadline)
-    rows = [records[k] for k in attempts if k in records]
+    rows = []
+    for run in runs:
+        previous = set()
+        for attempt in range(1, run["run_attempt"] + 1):
+            jobs = records.get((run["id"], attempt))
+            if jobs is None:
+                continue
+            # Partial reruns can give completed jobs new IDs while retaining their original execution.
+            fresh = []
+            executions = set()
+            for job in jobs:
+                runner = job.get("runner_id") or job.get("runner_name")
+                if runner and job["started_at"] and job["completed_at"] and job["conclusion"] != "skipped":
+                    key = (job["name"], runner, job["started_at"], job["completed_at"])
+                    if key in previous:
+                        continue
+                    executions.add(key)
+                fresh.append(job)
+            previous.update(executions)
+            row = attempt_record(run, attempt, fresh)
+            row["carried_jobs"] = len(jobs) - len(fresh)
+            rows.append(row)
     missing = sorted({r["head_sha"] for r in runs if r["event"] == "pull_request" and not r["pull_requests"]})
     associated = collect(missing, lambda sha: pages(f"{root}/commits/{sha}/pulls"),
                          "PR associations", errors, deadline)
