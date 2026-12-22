@@ -13,12 +13,12 @@ Most work follows one of these paths.
 - **Planned work:** `execute-plan` tracks an approved set of changes through verification, including a handoff or restart.
 - **Change to merge:** `verify-issue` or `diagnose-root`, the change, then `ship-pr` (which composes `integrate-branch`, `commit-changes`, `create-pr`, `verify-pr`, `verify-pr-comments`, `approve-pr`).
 - **Backlog:** `triage-backlog`, then per item `adopt-pr`, `approve-pr`, and `ship-pr`; `draft-reply` writes what gets posted.
-- **Shipping:** `release-changes`, with `upload-testflight` for Apple builds.
+- **Shipping:** `release-changes`, TestFlight builds included.
 - **Product journeys** use `design-experience` for app, SDK and CLI flows, `build-web-app` for web features, `localize-app` for languages and `audit-performance` to measure waits.
-- **UI:** `design-system` once, then `build-ui` (or `design-dashboard`), `plan-charts`, `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
+- **UI:** `design-system` once, then `build-ui` (or `design-dashboard`, which also chooses charts), `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
 - **Evidence:** `audit-usage` discovers friction, `inspect-db` and `read-source` check specific claims, and `recap-activity` reconstructs a timeline. Use `compare-products` to evaluate alternatives.
-- **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` for development time, `optimize-ci` for CI waits and runner use, and `prune-tests` for expensive tests.
-- **Upkeep:** `refactor-repo`, `retire-legacy`, `prune-tests`, `speed-up-workflow`, `upgrade-deps`, `normalize-md`, `clean-memory`, `organize-commits`, and `distill-session` to tune the skills from their use.
+- **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` for development time, CI waits and runner use, and `prune-tests` for expensive tests.
+- **Upkeep:** `refactor-repo`, `prune-tests`, `speed-up-workflow`, `upgrade-deps`, `normalize-md`, `clean-memory`, and `distill-session` to tune the skills from their use.
 
 ### Skills
 
@@ -36,17 +36,9 @@ Create a branch, move work or resolve conflicts while preserving staged and unst
 
 #### commit-changes
 
-Group the requested changes by purpose, preserve excluded staging and verify contents and signatures.
+Group the requested changes by purpose, preserve excluded staging and verify contents and signatures. On request, regroup commits already on the branch behind a recovery point.
 
-**Triggers:** "Commit my changes", "Split these changes into commits" ([example](skills/commit-changes/examples/grouped.md))
-
-#### organize-commits
-
-Regroup work across existing commits with a recovery point and explicit permission to rewrite history.
-
-**Requires:** `commit-changes`
-
-**Triggers:** "Clean up the commits on this branch", "Reorganize this branch's history" ([example](skills/organize-commits/examples/regroup.md))
+**Triggers:** "Commit my changes", "Clean up the commits on this branch" ([example](skills/commit-changes/examples/grouped.md))
 
 #### create-pr
 
@@ -110,15 +102,9 @@ It also writes the maintainer's review summary to a PR's author after a takeover
 
 #### release-changes
 
-Deploy or cut a release in dependency order. Verify every named change at each destination and record recovery points.
+Deploy or cut a release in dependency order. Verify every named change at each destination and record recovery points. An Apple build counts as sent once App Store Connect shows it.
 
-**Triggers:** "Push the schema and deploy the API", "Deploy the platforms that changed" ([example](skills/release-changes/examples/release.md))
-
-#### upload-testflight
-
-Archive and upload an Apple build, then confirm delivery in App Store Connect.
-
-**Triggers:** "Send a TestFlight build, bump only the build", "Upload the next build and submit it for testing" ([example](skills/upload-testflight/examples/upload.md))
+**Triggers:** "Push the schema and deploy the API", "Send a TestFlight build, bump only the build" ([example](skills/release-changes/examples/release.md))
 
 #### upgrade-deps
 
@@ -140,15 +126,9 @@ Verify a browser journey with real data, measurements and intermediate frames. R
 
 #### refactor-repo
 
-Compare the cost of a realistic extension before and after refactoring, then verify existing behavior.
+Compare the cost of a realistic extension before and after refactoring, then verify existing behavior. Check live consumers and stored data before retiring an old path.
 
-**Triggers:** "Decouple our providers", "How hard is it to add the next integration?" ([example](skills/refactor-repo/examples/pass.md))
-
-#### retire-legacy
-
-Check live consumers, stored data, mixed versions and recovery before removing old paths.
-
-**Triggers:** "Who still uses the old protocol?", "Remove obsolete compatibility paths safely" ([example](skills/retire-legacy/examples/retirement.md))
+**Triggers:** "Decouple our providers", "Who still uses the old protocol?" ([example](skills/refactor-repo/examples/pass.md))
 
 #### prune-tests
 
@@ -158,15 +138,9 @@ Measure test costs and retain coverage of behavior at the cheapest reliable laye
 
 #### speed-up-workflow
 
-Measure workflow bottlenecks, fix the largest recurring cost and compare timings.
+Measure where development and CI time goes, fix the largest recurring cost and compare timings. Every required check stays covered.
 
-**Triggers:** "Everything the agent does takes forever, find out where the time goes", "It reruns every test after each change" ([example](skills/speed-up-workflow/examples/report.md))
-
-#### optimize-ci
-
-Find which checks hold up a change, cut wasted runner time and verify that every required behavior stays covered.
-
-**Triggers:** "Why does CI take ten minutes on every PR?", "Can we cut our Actions bill without delaying feedback?" ([example](skills/optimize-ci/examples/report.md))
+**Triggers:** "Everything the agent does takes forever, find out where the time goes", "Why does CI take ten minutes on every PR?" ([example](skills/speed-up-workflow/examples/report.md))
 
 #### build-foundation
 
@@ -268,17 +242,11 @@ Design iPhone and iPad surfaces in the product's style with native interactions.
 
 #### design-dashboard
 
-Design a dashboard around measured usage, real data and the product's design system.
+Design a dashboard around measured usage, real data and the product's design system, or choose only what a page shows and in which charts.
 
-**Requires:** `plan-charts`, `mirror-reference`, `verify-ui`, `design-system`
+**Requires:** `design-system`
 
-**Triggers:** "Completely redesign the dashboard", "Every element is a big block, we need to show more" ([example](skills/design-dashboard/examples/blueprint-excerpt.md))
-
-#### plan-charts
-
-Choose metrics and chart forms from the questions users ask and the data available.
-
-**Triggers:** "What else could we show on the dashboard?", "We removed too many charts, which ones come back and in what form?" ([example](skills/plan-charts/examples/catalog-excerpt.md))
+**Triggers:** "Completely redesign the dashboard", "What else could we show on this page?" ([example](skills/design-dashboard/examples/blueprint-excerpt.md))
 
 #### diagnose-root
 
@@ -312,13 +280,13 @@ Find missed requests, recurring corrections and workflow gaps in session histori
 
 #### normalize-md
 
-Check Markdown against its readers, the code and the cost of its rules.
+Delete the Markdown nobody needs, correct what the code contradicts, and shorten the rest. A request that also names the memory files runs `clean-memory` after the docs.
 
-**Triggers:** "Clean up AGENTS.md", "Go through every md in the repo and question it" ([example](skills/normalize-md/examples/challenge.md))
+**Triggers:** "Clean up AGENTS.md", "Clean up AGENTS.md, CLAUDE.md and the memories", "Go through every md in the repo and question it" ([example](skills/normalize-md/examples/challenge.md))
 
 #### clean-memory
 
-Verify shared or standalone project memory against current evidence and retain only durable facts.
+Verify project memory, or this computer's home memory, against current evidence. Wrong topics are corrected in place and unneeded ones are deleted, with a snapshot outside the store as the undo.
 
 **Triggers:** "Remember this about the repo", "Clean up the project memory" ([example](skills/clean-memory/examples/pass.md))
 
@@ -334,10 +302,10 @@ Each skill also installs on its own, and one marked **Requires** installs with w
 
 ```bash
 npx skills add okisdev/ai-reference --skill clean-memory
-npx skills add okisdev/ai-reference --skill organize-commits commit-changes
+npx skills add okisdev/ai-reference --skill sweep-ui verify-ui
 ```
 
-Update with `npx skills update -g -y`. Change a skill in this repository and reinstall it; an installed copy edited in place is overwritten by the next update.
+Update with `npx skills update -g -y`. A skill merged into another here stays installed until you run `npx skills remove <name> -g`. Change a skill in this repository and reinstall it; an installed copy edited in place is overwritten by the next update.
 
 ### OpenAI Codex and Grok
 

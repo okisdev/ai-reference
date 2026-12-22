@@ -14,18 +14,22 @@ Packages with a database directory or schema file: !`out=$(find . -name node_mod
 
 ## Instructions
 
-**The one rule: the live database answers first.** Read it with targeted SQL before reasoning from the ORM schema, treat any mismatch between the two as the finding, and stay read-only unless `--write` or an explicit ask says otherwise; a great report names the route and environment every query ran against, quotes both sides of every drift, backs each claim with a bounded query, and never prints a credential. The bar is [examples/inspection.md](examples/inspection.md): open it before writing, and check the draft against [examples/rejected.md](examples/rejected.md).
+**The one rule: the live database answers first.** Read it with targeted SQL before reasoning from the ORM schema, and treat any mismatch between the two as the finding. Before writing, open [examples/inspection.md](examples/inspection.md), and check the draft against [examples/rejected.md](examples/rejected.md).
 
 ### Process
 
-1. Parse `$ARGUMENTS` (a table name or a question about the data; `--write` opts into mutations and schema pushes, otherwise the whole session is read-only). Pick the connection route from the probes per [references/connect.md](references/connect.md): the Neon MCP tools when the project uses Neon, the `DATABASE_URL` from `.env` otherwise, and wrangler d1 for Cloudflare D1. When the question names an environment (production, staging, a branch), confirm the host or Neon branch behind the chosen connection is that one before querying, because a project's `.env` often points at a development copy (seen: a `.env` that reached a development mirror while the question was about production).
-2. Read live structure first: list tables, then the DDL of every table the query will read or join (`information_schema` or the platform equivalent), not only the one named (seen: 34 column-does-not-exist errors in sessions that wrote SQL without this skill, and more where a joined table's columns were guessed). Assume drift; the live database is the authority for what exists right now, the ORM schema file is the authority for what the code expects, and the diff between them is the finding to report.
-3. Read live data with targeted queries: always `LIMIT`, always name columns when a row is wide, never dump a whole table into the transcript.
-4. Compare against the ORM schema files (drizzle schema, prisma schema) and report mismatches with both sides quoted.
-5. For Cloudflare D1, never conflate `--local` (the miniflare sqlite under `.wrangler/state`) with `--remote` (production); name which one every query ran against.
-6. With `--write`: `SELECT` the exact target rows first and report the count before any `UPDATE` or `DELETE` touches them, run the mutation, then `SELECT` again to prove the effect. For schema pushes, run the ORM's push through the repo's own tooling per [references/connect.md](references/connect.md) and rerun step 2 to confirm the live DDL moved.
-7. Report the queries run, which connection route and environment they ran against, the row or DDL evidence, and any schema drift found.
+1. **Read the ask** from `$ARGUMENTS`: a table name or a question about the data. The whole session is read-only unless `--write` or an explicit ask opts into mutations and schema pushes.
+2. **Pick the connection route** from the probes, using the table in [references/connect.md](references/connect.md).
+   - When the question names an environment (production, staging, a branch), confirm before querying that the host or branch behind the connection is that one, because a project's `.env` often points at a development copy.
+   - On D1, `--local` and `--remote` are different databases. Name which one every query ran against.
+3. **Read the live structure**: the tables, then the DDL of every table the query will read or join (`information_schema` or the platform equivalent), not only the one the user named.
+4. **Read the live data** with targeted queries. Always use `LIMIT`, name the columns when a row is wide, and never dump a whole table into the transcript.
+5. **Compare with the ORM schema files**, and report each difference as drift with both sides quoted. The live database is the authority for what exists, and the schema file for what the code expects.
+6. **Write only when step 1 allows it.**
+   - For an `UPDATE` or `DELETE`, `SELECT` the exact target rows first and report the count, run the mutation, then `SELECT` again to prove the effect.
+   - For a schema push, run the ORM's push through the repository's own tooling per [references/connect.md](references/connect.md), then repeat step 3 to confirm that the live DDL moved.
+7. **Report** the answer, the route and environment, the queries with what they returned, and any drift.
 
 ### Rules
 
-- Connection strings and credentials never appear in output; name the host or project, never the full URL, and that includes a connection string the user pasted into the prompt (seen: a connection string pasted in a prompt).
+- Connection strings and credentials never appear in output, including one the user pasted into the prompt. Name the host or the project instead.

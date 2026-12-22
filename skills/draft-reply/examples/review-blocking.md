@@ -1,6 +1,6 @@
 # Review with items to act on (illustrative)
 
-The bar when the author has several separable things to do: the verdict says not yet and gives its reason in one sentence, then numbered items so each can be answered on its own, each pinned to `file:line` in the baseline and saying what was run and what it printed. What already works is not narrated. The PR, files, and numbers are invented; the shape is the bar.
+This is the bar when the author has several separate things to do, because each numbered item can be answered on its own and what already works is not narrated. The PR, files, and numbers are invented.
 
 ---
 

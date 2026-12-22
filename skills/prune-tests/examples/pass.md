@@ -1,6 +1,6 @@
 # A pass that clears the bar (illustrative)
 
-What the user sees from a good pass: the suites timed before and after with the same reporters, every disposition counted, every moved or deleted test paired with what still guards its behavior, each move proven by a planted regression, and the write-time cause turned into a check. Names, paths, and numbers are invented; the shape is the bar.
+This pass clears the bar because every deleted or moved test names what still guards its behavior, a planted regression proved each move, and the test moved to `make full` is reported with its own time instead of counted as a saving. Names, paths, and numbers are invented.
 
 The invented monorepo `acme-desk` has a Vitest unit suite and a Playwright suite that launches the Electron app. The user said: "the tests take forever, see which ones we don't need."
 
@@ -54,13 +54,3 @@ Stop the cause
 
 Uncommitted. Net: -18,940 lines (git diff --shortstat).
 ````
-
-Why it clears the bar:
-
-- The same suites ran with the same reporters before and after, so the speedup is measured, not estimated.
-- Every deletion names what still guards its behavior, or why nothing must.
-- Each move down and cost fix was proven by a planted regression failing the new test before the old one went, and the wiring a move crossed kept one test.
-- The test moved out of the default run is reported as its own suite with its time and cadence, not counted as a saving.
-- Costs were fixed at their cause (a fake that never signalled, fixed sleeps, a rebuilt fixture), never by retries or longer timeouts.
-- A test whose purpose was unclear was reported, not silently deleted.
-- The patterns that made the suite slow became a proposed check and an admission rule, and the per-change run rule went to the owner with its measured cost.

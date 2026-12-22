@@ -1,6 +1,6 @@
 # Report that cleared the bar
 
-Why this is the bar: every number names its source, the largest shares are traced to the line or script that makes them recur, the fixes land there and were run once, the full gate survives in its new place, and what cannot be measured yet comes with the command that will measure it.
+Why this is the bar: the largest shares are traced to the line or script that makes them recur, the fixes land there and were run once, and what cannot be measured yet comes with the command that will measure it.
 
 ---
 
@@ -21,9 +21,9 @@ Why this is the bar: every number names its source, the largest shares are trace
 **Sources and fixes**
 
 1. CI in the foreground (34%): 3.8 push rounds per PR, each a 6.5 minute run watched in the foreground. Two sources: `.github/workflows/ci.yml` had no `concurrency` group, so a fix pushed mid-run left the old run going beside the new one; and the agent pushed each review fix on its own. Fixed: `concurrency` with `cancel-in-progress` on the PR workflow (ci.yml:5), and `AGENTS.md:14` now says to commit fixes locally while a run is in flight and push once it settles.
-2. Whole suite after small edits (22%): `AGENTS.md:7` read "`pnpm test` after every change", and `pnpm test` runs all six packages (61 s). Rewritten to `pnpm --filter <pkg> exec vitest run <file>` while iterating, `pnpm turbo test --filter='...[origin/main]'` for the branch, and `pnpm check` once before a commit. Ran each once: one file 2.1 s, the branch's three packages 24 s, `pnpm check` 74 s (unchanged).
+2. Whole suite after small edits (22%): `AGENTS.md:7` read "`pnpm test` after every change", and `pnpm test` runs all six packages (61 s). Rewritten to `pnpm --filter <pkg> exec vitest run <file>` while iterating, `pnpm turbo run test --affected` for the branch, and `pnpm check` once before a commit. Ran each once: one file 2.1 s, the branch's three packages 24 s, `pnpm check` 74 s (unchanged).
 3. Fixed sleeps (5%): `scripts/preview.sh` slept 15 s before taking a screenshot. It now waits until the app's port answers (until loop, 30 s bound), measured 3.4 s median over five launches.
-4. Reruns with no edit between (4%): every one followed a `| tail -1` that cut the failure. The habit already has a global rule, so no repository line was added; it is reported for the re-measurement.
+4. Reruns with no edit between (4%): every one followed a `| tail -1` that cut the failure. A global rule already covers the habit, so no repository line was added, and the re-measurement will show whether the rule holds.
 
 **Unchanged on purpose**: `pnpm check` keeps every lane and runs before each commit; the e2e lane stays in CI only. The 74 s check is a `prune-tests` candidate: 31 s of it is one Playwright spec, `export.spec.ts`.
 

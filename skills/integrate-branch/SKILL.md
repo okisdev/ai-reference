@@ -14,27 +14,125 @@ Default base: !`git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null ||
 
 ## Instructions
 
-**The one rule: carry only the intended changes across, preserving every owner's staged and unstaged work separately.** Show which behavior survived, what became redundant and where every pending change lives. Open [examples/integration.md](examples/integration.md) before acting and check the handoff against [examples/rejected.md](examples/rejected.md).
+**The one rule: carry only the intended changes across, preserving every owner's staged and unstaged work separately.** Open [examples/integration.md](examples/integration.md) before acting, and check the handoff against [examples/rejected.md](examples/rejected.md).
 
-### Process
+### Prepare
 
-1. Parse `$ARGUMENTS`. Run the probes again in `--cwd <path>` and anchor every command there or explicitly in its verified linked worktree. For a request to assess a conflict or choose between alternatives, inspect and recommend only. Before long work, give size and time estimates, run `date` at each step and report overruns beyond twice the estimate. Use literal pathspecs for all user filenames. Identify source, destination, direction, selected commits or hunks, and whether the result should be committed or left pending. Treat a bare name as creation, even on a clean tree. Use it literally after checking `git check-ref-format --branch "$name"` returns the identical string (seen: `chore-vp-entrypoints` was created as `chore/vp-entrypoints`). Infer a short slug from the task and recent branch style only when unnamed. Stop on a creation collision, including a branch checked out elsewhere. Use an existing branch only for a requested transfer or integration.
-2. Record each checkout's owner, branch, `git rev-parse HEAD`, upstream, `git status --porcelain=v2 -z --untracked-files=all --ignored=matching`, `git diff --cached` and `git diff`. Inventory ignored directories down to files where paths could collide. Save private snapshots of at risk bytes, modes, links and index entries outside the tree. Check for unmerged entries and ongoing operations. Resume only the requested operation. Leave another owner's checkout, locks and shared stash alone. Coordinate exclusive access before writing. Recheck tips, worktree owners, index and file contents immediately before each mutation. Stop on unexpected drift and retain recovery material.
-3. For creation, use `--keep-base` for HEAD or `--base <branch>` for that exact base. Reject both together. Otherwise resolve the default branch from the remote HEAD or confirmed local default. Fetch the selected remote before relying on its tip. Use the fresh remote tip without moving the local base, or the verified local ref for a local base. Inspect `git log --oneline "$base"..HEAD` and its patches. Keep HEAD automatically only when carrying work that needs all ahead commits. Leave unrelated commits behind. Report a failed fetch before relying on stale data.
-4. At the same tip run `git switch -c "$name"` for creation or `git switch --no-guess "$target"` for a free local destination. With a different base and clean tracked state use `git switch --no-overwrite-ignore --no-track -c "$name" "$base"` or `git switch --no-overwrite-ignore --no-guess "$target"` after checking path collisions. Use these shortcuts only when all pending work can stay in this checkout. For a different base with pending tracked edits, use step 5. After a switch for creation or transfer, proceed directly to verification. Never stage as part of creation.
-5. For a selective transfer, an overlap or a different base with pending work, follow Moving pending work below and proceed directly to verification.
-6. For sync resolve `git rev-parse --symbolic-full-name '@{upstream}'` or use the named source. Fetch the actual remote and pin both tips. Inspect `git merge-base "$dest" "$src"`, `git log --left-right --cherry-mark --oneline "$dest...$src"` and each side's diff from the ancestor. Stop on unrelated histories. If the source is already contained, check the requested behavior before declaring success. If only behind and a tip update is wanted, use `git merge --ff-only --no-autostash --no-overwrite-ignore "$src"` in a clean authorized destination. Never push an ahead branch as part of sync.
-7. For divergence or a pending result, rehearse in `git worktree add --detach "$trial" "$dest"` at a fresh path. For the whole branch run `git -C "$trial" merge --no-ff --no-commit --no-autostash "$src"` so even a possible fast forward pauses. For a subset, apply only reviewed patches there. Inspect failures before proceeding. Resolve and test there before touching a busy destination. For a merge already in progress, inspect that checkout directly without starting another merge.
-8. Inspect `git ls-files -u` and `git show ":1:$file"`, `git show ":2:$file"`, `git show ":3:$file"` where present. Map stages to actual commits, including reversed roles during rebase. Follow renames, deletions, callers and tests on both sides. Compare concrete alternatives against the contract. Combine independent requirements. Omit an obsolete edit only with evidence the replacement covers its behavior. Ask about incompatible product choices with the consequences of each. Stage only resolved paths in the isolated merge with `git add -- "$file"`. Check cleanly merged files for semantic regressions too.
-9. For an uncommitted result, export `git -C "$trial" diff --cached --binary --full-index "$dest" > "$tmp/result"` after checking for no unmerged or unstaged paths. In the unchanged destination run `git apply --check "$tmp/result"` then `git apply "$tmp/result"` to leave it unstaged. Use `--index` on both commands only for requested staged output on clean paths. For dirty overlaps use the layer procedure below. Report that pending content carries no merge ancestry. If ancestry is required without commit authority, leave the merge pending in its checkout and report the next decision.
-10. Only with commit authority, perform the reviewed merge in the authorized clean destination, verify its tree against the trial with `git write-tree` and commit with required signing. Check `git config --get commit.gpgsign` and repository policy before any commit or continuation. When required use `git commit -S` and confirm `git cat-file commit HEAD | grep -c '^gpgsig '` prints 1 with `set -o pipefail`. Stop on hook or signing failure. Never bypass either. Require separate user authority for committing, pushing, publishing, rewriting history and deleting branches. A successful check grants none.
-11. Verify the exact branch, tip, `git log --oneline "$base"..HEAD` against the recorded base, both diffs, `git diff --check`, `git diff --cached --check`, `git ls-files -u` and file inventories on both sides. Compare excluded paths byte for byte. Run focused checks for each retained behavior. Report commands and results, superseded edits with evidence, remaining conflicts, recovery paths and any skipped checks. Return the absolute destination checkout, branch, HEAD and expected staging state to the caller. After proving transfer, compare the trial tree, index and file inventory to the recorded trial result. Only in an unchanged, exclusively owned disposable trial, abort its pending merge with `git -C "$trial" merge --abort` or reverse just its recorded subset patches. Check that the trial is clean and remove it with `git worktree remove "$trial"`. If transfer failed or unexpected edits remain, preserve the trial and report its path. Delete a requested branch only after rechecking ownership, no checkout, unchanged tip and full ancestry in the intended destination with `git merge-base --is-ancestor "$old" "$dest"`. Use `git branch -d -- "$name"` and stop on refusal.
+1. **Settle the request** from `$ARGUMENTS`, including whether the result should be committed or left pending. With `--cwd <path>`, rerun the probes there and anchor every command to that path or to a linked worktree you verified belongs to it.
+   - A request to assess a conflict or choose between alternatives: inspect and recommend only.
+   - A bare name: create that branch, even on a clean tree. Use the name literally, after checking that `git check-ref-format --branch "$name"` returns the identical string, and stop if it already exists. Use an existing branch only for a requested transfer or integration.
+   - Long work: give a time estimate first, run `date` at each step, and report a step that passes twice its estimate.
+
+2. **Record the starting state** of each checkout involved: its owner, branch, `git rev-parse HEAD`, upstream, `git status --porcelain=v2 -z --untracked-files=all --ignored=matching`, `git diff --cached`, and `git diff`.
+   - Where paths could collide, list ignored directories down to files.
+   - Save a private copy, outside the tree, of the bytes, modes, links, and index entries at risk.
+   - When an operation is already in progress, resume it only if it is the requested one.
+
+### Create a branch or move work to one
+
+1. **Choose the base** of a new branch. `--keep-base` means HEAD, and `--base <branch>` means that exact base; reject both together. Otherwise use the default branch at its freshly fetched remote tip, without moving the local base, and report a failed fetch before relying on stale data.
+
+   Relatedness test: inspect `git log --oneline "$base"..HEAD` and its patches. Without a flag, keep HEAD as the base only when the work being carried needs all the commits ahead. Leave unrelated commits behind.
+
+2. **Switch** when all pending work can stay in this checkout. Never stage as part of creation.
+
+   | Situation | New branch | Free local branch |
+   |---|---|---|
+   | Same tip as HEAD | `git switch -c "$name"` | `git switch --no-guess "$target"` |
+   | Different base, clean tracked files, path collisions checked | `git switch --no-overwrite-ignore --no-track -c "$name" "$base"` | `git switch --no-overwrite-ignore --no-guess "$target"` |
+
+   For a selective transfer, an overlap, or a different base with pending tracked edits, follow Moving pending work instead. Either way, finish with Verify and hand off.
 
 ### Moving pending work
 
-1. In the source root use a private absolute scratch directory and literal selected paths. For a group, pass all selected paths in each diff command or use distinct patch files per path, so no earlier patch is overwritten. Save `git diff --cached --binary --full-index --no-renames HEAD -- "$file" > "$tmp/index"` and `git diff --binary --full-index --no-renames -- "$file" > "$tmp/work"`. Include both rename endpoints. For shared files isolate only authorized hunks in each layer and verify their dependencies. Stop if they cannot be separated safely.
-2. Use an authorized existing checkout, `git worktree add "$out" "$target"` for a free local branch or `git worktree add --no-track -b "$name" "$out" "$base"` for a new branch. If occupied by someone else, rehearse detached and report the handoff without changing their files or ref.
-3. Skip empty patches. On clean destination paths run `git apply --check --index "$tmp/index"` then `git apply --index "$tmp/index"`, followed by `git apply --check "$tmp/work"` then `git apply "$tmp/work"`. Rehearse both layers in scratch first. Never apply the second layer with automatic staging.
-4. For overlapping text build the desired index in scratch with `git merge-file -p "$destIndex" "$sourceHead" "$sourceIndex" > "$nextIndex"`. Replay destination unstaged edits with `git merge-file -p "$nextIndex" "$destIndex" "$destWork" > "$partial"`, then source unstaged edits with `git merge-file -p "$partial" "$sourceIndex" "$sourceWork" > "$nextWork"`. Use only the selected changes as inputs. Resolve each conflict by meaning before using its output. For a purely unstaged return keep the destination index intact and merge the result into its working copy against the pinned destination tip. Generate separate path patches from old to new index and old to new working copy using `git diff --no-index --binary` on matching relative paths in sibling scratch directories (exit 1 means differences). Check and apply the first with `git apply --cached -p2` and the second with `git apply -p2`, adding `--check` first to each. Stop for unresolved binary, filter, mode or path conflicts.
-5. Copy selected untracked files without clobbering, preserving links, modes and bytes. Verify they remain untracked. Leave excluded and ignored files exactly in place. Stop on collisions or changed ignore classification. Never force inclusion or edit ignore rules.
-6. For a move, verify the destination and recheck the original snapshots before reversing only the exported source changes. On fully selected paths run `git apply -R --check "$tmp/work"` then `git apply -R "$tmp/work"`. Verify the working file now matches the source index. Check both `git apply -R --check --cached "$tmp/index"` and `git apply -R --check "$tmp/index"` before running `git apply -R --cached "$tmp/index"` and `git apply -R "$tmp/index"`. Skip empty patches throughout. For mixed ownership use separate reviewed layer patches preserving all residual edits or leave the original intact and report a copy. Remove only explicitly moved untracked originals after exact comparison and authorization. Never use blanket staging, restore, clean, destructive reset, forced checkout or stash pop. Retain both copies on uncertainty.
+1. **Export both layers** from the source root into a private absolute scratch directory:
+
+   ```bash
+   git diff --cached --binary --full-index --no-renames HEAD -- "$file" > "$tmp/index"
+   git diff --binary --full-index --no-renames -- "$file" > "$tmp/work"
+   ```
+
+   Pass a group of paths, or both ends of a rename, in one command, so that no patch overwrites another. In a shared file, isolate only the authorized hunks in each layer, and stop if they cannot be separated safely.
+
+2. **Pick the destination checkout**: an authorized existing one, `git worktree add "$out" "$target"` for a free local branch, or `git worktree add --no-track -b "$name" "$out" "$base"` for a new one. If someone else occupies the destination, rehearse detached and report the handoff without changing their files or ref.
+
+3. **On clean destination paths, apply the two layers in order**, after rehearsing them in scratch. Skip an empty patch, here and in step 6.
+
+   ```bash
+   git apply --check --index "$tmp/index"
+   git apply --index "$tmp/index"
+   git apply --check "$tmp/work"
+   git apply "$tmp/work"
+   ```
+
+4. **On overlapping text, merge the layers in scratch.** These commands build the desired index, replay the destination's unstaged edits on it, then add the source's. Resolve each conflict before using its output.
+
+   ```bash
+   git merge-file -p "$destIndex" "$sourceHead" "$sourceIndex" > "$nextIndex"
+   git merge-file -p "$nextIndex" "$destIndex" "$destWork" > "$partial"
+   git merge-file -p "$partial" "$sourceIndex" "$sourceWork" > "$nextWork"
+   ```
+
+   - Generate one patch from the old to the new index and another from the old to the new working copy, using `git diff --no-index --binary` on matching relative paths in sibling scratch directories (exit 1 means differences).
+   - Apply the first with `git apply --cached -p2` and the second with `git apply -p2`, running each with `--check` first.
+   - For a purely unstaged return, keep the destination index intact and merge the result into its working copy.
+   - Stop on an unresolved binary, filter, mode, or path conflict.
+
+5. **Copy selected untracked files without clobbering**, preserving links and modes, and leave excluded and ignored files in place. Stop on a collision or a changed ignore classification.
+
+6. **For a move, remove the source copy last**, after verifying the destination and rechecking the original snapshots. Reverse the working layer, and check that the file now matches the source index:
+
+   ```bash
+   git apply -R --check "$tmp/work"
+   git apply -R "$tmp/work"
+   ```
+
+   Then reverse the index layer, running both checks before either reversal:
+
+   ```bash
+   git apply -R --check --cached "$tmp/index"
+   git apply -R --check "$tmp/index"
+   git apply -R --cached "$tmp/index"
+   git apply -R "$tmp/index"
+   ```
+
+   With mixed ownership, reverse only separately reviewed patches that preserve all other edits, or leave the original intact and report a copy. Remove an untracked original only when it was explicitly moved and compares equal.
+
+### Sync, merge, or resolve a conflict
+
+1. **Compare the two sides.** Fetch the actual remote, pin both tips, and inspect `git merge-base "$dest" "$src"`, `git log --left-right --cherry-mark --oneline "$dest...$src"`, and each side's diff from the ancestor.
+   - Unrelated histories: stop.
+   - Source already contained: check the requested behavior before declaring success.
+   - Only behind, and a tip update is wanted: run `git merge --ff-only --no-autostash --no-overwrite-ignore "$src"` in a clean authorized destination, and skip to Verify and hand off.
+   - Ahead: never push the branch as part of a sync.
+
+2. **Rehearse in a trial worktree** at a fresh path, `git worktree add --detach "$trial" "$dest"`, before touching a busy destination. For the whole branch, run `git -C "$trial" merge --no-ff --no-commit --no-autostash "$src"`, so that even a possible fast-forward pauses. For a subset, apply only the reviewed patches. When a merge is already in progress, work in its checkout without starting another.
+
+3. **Resolve by meaning.** Map the stages in `git ls-files -u` to actual commits, because a rebase reverses their roles.
+   - Combine independent requirements. Omit an obsolete edit only with evidence that the replacement covers its behavior.
+   - Ask about incompatible product choices, giving the consequences of each.
+   - Check cleanly merged files for semantic regressions too.
+
+4. **Return the result.**
+   - Pending: check that `git -C "$trial" ls-files -u` prints nothing and `git -C "$trial" diff --quiet` passes, because the export leaves out unstaged corrections. Then export the trial with `git -C "$trial" diff --cached --binary --full-index "$dest" > "$tmp/result"`. In the unchanged destination run `git apply --check "$tmp/result"`, then `git apply "$tmp/result"`, which leaves it unstaged. Use `--index` on both commands only for requested staged output on clean paths. For dirty overlaps, use the layers in Moving pending work.
+   - Pending, but the ancestry is required: applied content carries none, so leave the merge pending in its checkout and report the next decision.
+   - Committed, only with commit authority: perform the reviewed merge in the authorized clean destination and verify its tree against the trial with `git write-tree`. When `git config --get commit.gpgsign` or repository policy requires signing, use `git commit -S` and confirm that `git cat-file commit HEAD | grep -c '^gpgsig '` prints 1 with `set -o pipefail`.
+
+### Verify and hand off
+
+1. **Verify the destination**: its branch and tip, `git log --oneline "$base"..HEAD`, both diffs and their `--check`, `git ls-files -u`, and excluded paths byte for byte. Run a focused check for each retained behavior.
+
+2. **Clean up the trial** only after the destination matches it. When it is unchanged and exclusively yours, run `git -C "$trial" merge --abort` or reverse its recorded patches, then `git worktree remove "$trial"`. Otherwise keep it and report its path.
+
+3. **Delete a branch only on request**, after rechecking that it is the user's, no checkout holds it, its tip is unchanged, and `git merge-base --is-ancestor "$old" "$dest"` passes. Use `git branch -d -- "$name"` and stop on refusal.
+
+4. **Hand off** the absolute destination checkout, branch, HEAD, and expected staging state. Name which behavior survived, each superseded edit with its evidence, and where every pending change lives.
+
+### Rules
+
+- Leave another owner's checkout and locks and the shared stash alone, and get exclusive access before writing to a checkout someone else uses.
+- Recheck tips, worktree owners, index, and file contents immediately before each mutation. On unexpected drift, stop and keep the recovery material.
+- Use literal pathspecs for all user filenames.
+- Never use blanket staging, restore, clean, destructive reset, forced checkout, or stash pop. When uncertain, keep both copies.
+- Committing, pushing, publishing, rewriting history, and deleting branches each need separate authority from the user.
+- Stop on a hook or signing failure, and never bypass either.

@@ -1,4 +1,8 @@
+# A comparison that clears the bar (illustrative)
+
 This comparison separates a verified advantage from an uncertain speed claim and gives the team a way to decide what to change.
+
+---
 
 Keep offline recovery. Test whether first time editors can find it before investing in faster rendering.
 

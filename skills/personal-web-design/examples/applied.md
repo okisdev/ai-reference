@@ -1,6 +1,6 @@
 # A run that clears the bar
 
-The bar: the surface is designed for this product's data and room, every fact people relied on survives, each part's pattern comes with why it fits, and every departure from a default is named.
+The bar: the surface is designed for this product's data and room, every fact people relied on survives, each part's pattern comes with why it fits, and every departure from a default is named. The choices are this product's; another brief yields other patterns.
 
 > Ask: redesign the devices page of our network console; it feels crowded.
 >
@@ -15,9 +15,3 @@ The bar: the surface is designed for this product's data and room, every fact pe
 > - What makes it this product's page: the sparkline uses the console's traffic series color, the same slot as its traffic chart.
 >
 > Deviation found while reading: the page's filter bar draws a native `<select>`; reported against taste Principle 12, not copied.
-
-Why it clears the bar (the choices are this product's; another brief yields other patterns):
-- It writes the brief first: what people come for, the data and how much, the room.
-- It keeps all nine facts, regrouping two of them instead of deleting them.
-- It picks cards over rows with the reason, and states the default it changed.
-- Code that breaks a principle is reported, not followed.

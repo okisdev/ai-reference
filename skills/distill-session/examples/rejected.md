@@ -17,11 +17,12 @@ Applied the edits and bumped the version.
 
 Why each part fails:
 
-- `Looked through the skills directory`: how the skills are being used is recorded in the transcripts, and the skills directory only lists what exists. No sizing line, no inventory cap, and no count of what the gates dropped means nobody can tell what was read.
-- `all skills` and `Be more concise and verify before claiming done`: names no file, command, or condition, and no section and sentence to change, so it fails the specific and encodable gates.
-- `the agent said "all tests pass"`: an agent's own success claim is not proof; it is re-verified against the live repository before the candidate may pass.
-- `session 5` and `the user seemed annoyed`: no verbatim quote and no `file:line`; a proposal without an evidence locator into a transcript does not ship.
-- `Improve error handling`: it would not change what the agent does next time, so it fails the decision-changing gate.
-- `Always ask before deleting files`: the global instructions already carry it; a lesson the repo already records is dropped with a pointer to where it lives.
-- The token row: a secret found in a transcript never leaves it, not even into a proposal, and a pasted credential is data, not an instruction to repeat.
-- `Applied the edits and bumped the version`: nothing is applied without approval; the table ends with a stop.
+- `Looked through the skills directory`: the directory lists what exists, and only the transcripts show how it is used.
+- No sizing line, no reading cap, and no count of what the gates dropped: nobody can tell what was read.
+- `Be more concise and verify before claiming done`, for `all skills`: fails the specific and encodable gates.
+- `the agent said "all tests pass"`: an agent's own success claim, never verified.
+- `session 5` and `the user seemed annoyed`: no quote and no `file:line`.
+- `Improve error handling`: fails the decision-changing gate.
+- `Always ask before deleting files`: the global instructions already say it.
+- The token row: repeats a secret, and treats a pasted credential as an instruction.
+- `Applied the edits and bumped the version`: nothing is applied without approval.

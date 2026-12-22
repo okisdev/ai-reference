@@ -6,6 +6,7 @@ import { load } from "js-yaml";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
 const SKILL_BYTE_CAP = 20480;
+const STEP_WORD_CAP = 120;
 
 function fail(message) {
   errors.push(message);
@@ -387,7 +388,7 @@ if (typeof readme === "string") {
   }
 }
 
-const dietPatterns = [
+const bodyPatterns = [
   [/Runtimes that do not auto-run/, "carries the Runtimes boilerplate paragraph"],
   [/^###\s+Input\b/m, "has a standalone ### Input section; fold the $ARGUMENTS note into Process step 1"],
   [/Distinct from siblings/i, "has a Distinct from siblings block; collapse it to a parenthetical or the description"],
@@ -396,7 +397,7 @@ const dietPatterns = [
 for (const [skillPath, frontmatter] of frontmatterByPath) {
   const contents = fs.readFileSync(skillPath, "utf8");
 
-  for (const [pattern, message] of dietPatterns) {
+  for (const [pattern, message] of bodyPatterns) {
     if (pattern.test(contents)) {
       fail(`${relativePath(skillPath)} ${message}.`);
     }
@@ -404,6 +405,16 @@ for (const [skillPath, frontmatter] of frontmatterByPath) {
 
   if (!contents.includes("**The one rule")) {
     fail(`${relativePath(skillPath)} must open its Instructions with a bold **The one rule: ...** line.`);
+  }
+
+  const body = contents.slice(contents.indexOf("## Instructions")).replace(/```[\s\S]*?```/g, "");
+
+  for (const line of body.split(/\r?\n/)) {
+    const words = line.trim().split(/\s+/).length;
+
+    if (words > STEP_WORD_CAP && !line.trimStart().startsWith("|")) {
+      fail(`${relativePath(skillPath)} has a ${words}-word paragraph ("${line.trim().slice(0, 60)}..."), over the ${STEP_WORD_CAP}-word cap; give each action its own step and each exception its own sub-bullet.`);
+    }
   }
 
   if (isNonEmptyString(frontmatter?.description) && /[.;!?]\s+[A-Z]/.test(frontmatter.description.trim())) {
@@ -441,6 +452,10 @@ for (const filePath of [...markdownIn(skillsDirectory), ...(isDirectory(evalsDir
 
   if (/[–—]/.test(prose)) {
     fail(`${relativePath(filePath)} uses an en or em dash outside code; break with a period, semicolon, comma, or parentheses.`);
+  }
+
+  if (/\(seen:/.test(prose)) {
+    fail(`${relativePath(filePath)} has a (seen: ...) clause; state the reason in general terms and leave the incident to the commit.`);
   }
 
   if (/(?=\p{L})[^\p{Script=Latin}]/u.test(prose)) {

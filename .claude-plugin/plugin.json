@@ -1,7 +1,7 @@
 {
   "name": "okisdev",
   "description": "Personal skills collection by okisdev",
-  "version": "0.0.70",
+  "version": "0.0.71",
   "author": {
     "name": "okisdev"
   },
@@ -10,7 +10,6 @@
     "./skills/execute-plan",
     "./skills/integrate-branch",
     "./skills/commit-changes",
-    "./skills/organize-commits",
     "./skills/create-pr",
     "./skills/verify-issue",
     "./skills/verify-pr",
@@ -21,15 +20,12 @@
     "./skills/triage-backlog",
     "./skills/draft-reply",
     "./skills/release-changes",
-    "./skills/upload-testflight",
     "./skills/upgrade-deps",
     "./skills/find-icon",
     "./skills/verify-ui",
     "./skills/refactor-repo",
-    "./skills/retire-legacy",
     "./skills/prune-tests",
     "./skills/speed-up-workflow",
-    "./skills/optimize-ci",
     "./skills/build-foundation",
     "./skills/read-source",
     "./skills/inspect-db",
@@ -52,7 +48,6 @@
     "./skills/personal-macos-design",
     "./skills/personal-ios-design",
     "./skills/design-dashboard",
-    "./skills/plan-charts",
     "./skills/recap-activity"
   ]
 }

@@ -7,4 +7,4 @@ This draft fails because it converts missing events into failed people.
 * The client comparison has no eligible totals, time window or baseline.
 * The diagnosis has no redacted locator, code trace, counterexample or reproduction.
 * The report gives no severity, confidence or test that could disprove the claim.
-* The tracking change exceeds a read only audit.
+* The tracking change exceeds a read-only audit.

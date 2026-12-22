@@ -1,26 +1,50 @@
 # Writing memory
 
-Read before any write.
-
 ## Routing
 
-The admission test: store only a fact that changes a later decision and that nothing else already gives, whether the tree, git history, a PR or issue, an instruction file, or a skill. Route every candidate that fails it:
+The admission test in `SKILL.md` decides what this store takes. Every candidate has one home:
 
 | Candidate | Home |
 |---|---|
-| What shipped, when, and in which PR; measurements and run ids; a session's progress, plan, analysis, or report | Nowhere: the commit, PR, or issue already carries it; a report the user wants kept goes to an issue or a published page |
-| What the code currently does: a surface, a route, a module's mechanism | Nowhere: the code is its record; a decision in it that would regress silently becomes a test, or a rule in the repository's instruction files |
-| A rule for working in the repository (a trap, a prohibition, a command) that the repository can publish | This store as `feedback` for the first sighting; once it recurs or a review catches it, the repository's `AGENTS.md` under its editing contract and the rule leaves this store, because Codex and Grok never load it |
+| What shipped, when, and in which PR; measurements and run ids; a session's progress, plan, analysis, or report | Nowhere: the commit, PR, or issue carries it; a report the user wants kept goes to an issue or a published page |
+| What the code currently does | Nowhere: the code is its record; a decision in it that would regress silently becomes a test, or a rule in the repository's instruction files |
+| A rule for working in the repository (a trap, a prohibition, a command) that the repository can publish | This store as `feedback` for the first sighting; once it recurs or a review catches it, the repository's `AGENTS.md` under its editing contract, because Codex and Grok never load memory |
 | A change to how a skill behaves | That skill's source, proposed to the user |
 | A habit that holds in every repository | The global instruction file, proposed to the user |
-| Vendor documentation, prices, deprecations, model lists, or upstream behavior | Nowhere: read them at use time (`read-source`, the vendor's docs), because they change without the store knowing (seen: a model deprecation stored as a durable fact) |
-| A triage list, ranking, or plan not yet filed on GitHub | Nowhere: file it as an issue or keep it in the session (seen: a triage ladder stored because it was not on GitHub yet) |
+| Vendor documentation, prices, deprecations, model lists, or upstream behavior | Nowhere: read them at use time (`read-source`, the vendor's docs), because they change without the store knowing |
+| A triage list, ranking, or plan not yet filed on GitHub | Nowhere: file it as an issue or keep it in the session |
 | A user decision, a fact held by the person's own account, deployment, or machine, cross-repository state, or a private operational fact that still gates later work | This store |
 
-## Write
+## The topic
 
-1. On write: find the topic that already covers the fact and rewrite it to current truth in place; never append a dated update, a log entry, or a second version. A topic holds one fact: the claim, its citation (a SHA, issue number, or `file:line`), and for `feedback` one Why line and one How to apply line; a claim without a citation is labeled inference, not written as fact. A path in another repository is cited on a line that names that repository, and a path that no longer exists is cited on a line that says it moved or was removed, because `clean-memory` checks every other path against this tree. Touch the index line only when the status or the retrieval cue changed.
-2. For standalone storage, create one kebab-case `.md` named for its subject, never for a date or a session, with YAML frontmatter (`name`, `description`, `metadata.type` of `user`, `feedback`, `project`, or `reference`, and `metadata.verified`, the date a `clean-memory` pass last confirmed the topic against the tree, left unset until then). Add exactly one index bullet of the form `- [title](file.md) — hook`. The hook is the shortest cue that finds the topic, never more than 80 characters: a status token when the topic tracks work (SHIPPED, CLOSED, OPEN, PARKED, DISPROVEN, SUPERSEDED), the retrieval cue, and any standing prohibition. Everything else belongs in the topic file.
-3. For shared memory, use the exposed project memory or wiki operation. Read the current version first, preserve concurrent changes, supply a short description and a retrieval hook, and let the service maintain the index and its metadata. Read back both topic and index. A service can store just the description and body. Preserve existing metadata. Supply a name and valid type for a new file written directly. Use the editing tool for standalone files so the write hook sees the edit. Never assume a service write fired a file hook. Check every write with this skill's `scripts/check.py` (`python3 <skill directory>/scripts/check.py <each written file> --strict`) (hook 80 characters, topic 4 KB, index 200 lines and 25 KB, bullets only in the index, the frontmatter fields, and no dated status line such as "since 2026-10-19" or "deployed 2026-10-15" outside the frontmatter). Pass every file the write touched, `MEMORY.md` included when the index changed, whichever harness wrote it; read the output for what this write introduced (its added lines, a topic it grew past 4 KB, an index it grew past the budget). Rewrite until nothing this write introduced fails; problems it did not introduce are left for `clean-memory`. A topic over the limit is compacted to the claims that still hold, never split into several topics.
-4. Index pressure: when `MEMORY.md` is past 180 lines or 22KB, first move terminal lines (shipped or closed, no live leftover, no standing prohibition, no recurring recipe) verbatim to `ARCHIVE.md`. Move lines, never delete them, and never move or rename topic files. A line whose value is a standing prohibition stays in `MEMORY.md` regardless of age.
-5. Create a standalone directory and its one-line `MEMORY.md` only on a first approved write when no shared store exists. For an empty shared project, use the service's first write operation and resolve again. Never create a fallback because of a failed lookup.
+- Rewrite the topic that already covers the fact to current truth. Never append a dated update, a log entry, or a second version, and never say what the topic used to claim.
+- A topic holds one fact: the claim, its citation (a SHA, issue number, or `file:line`), and for `feedback` one Why line and one How to apply line. Label a claim without a citation as inference.
+- Cite a path in another repository on a line that names that repository, and a path that no longer exists on a line that says it moved or was removed, because the audit checks every other path against this tree.
+
+## The index line
+
+Each topic has exactly one index bullet of the form `- [title](file.md) — hook`. The hook is the shortest cue that finds the topic, never more than 80 characters: the retrieval cue, any standing prohibition, and OPEN, BLOCKED, or PARKED while the work it tracks is unfinished. A topic whose work is finished leaves the store, so no hook says SHIPPED, CLOSED, DISPROVEN, or SUPERSEDED. Touch the line only when the cue or that status changed.
+
+## Standalone storage
+
+- A new topic is one kebab-case `.md` file named for its subject, never for a date or a session.
+- Its YAML frontmatter holds `name`, `description`, `metadata.type` (`user`, `feedback`, `project`, or `reference`), and `metadata.verified`, the date a `clean-memory` pass last confirmed the topic. Leave `metadata.verified` unset until then.
+- Use the editing tool, so that the write hook sees the edit.
+- Create the directory and its one-line `MEMORY.md` only on a first approved write when no shared store exists, never as a fallback for a failed lookup.
+
+## Shared memory
+
+- Read the current version first, preserve concurrent changes and existing metadata, supply a short description and a retrieval hook, and let the service maintain the index.
+- A service can store just the description and the body, so a missing `name` there is not damage. Supply a name and a valid type for a new file written directly.
+- For an empty shared project, use the service's first write operation and resolve again.
+- A service write may not fire the file hook, so run the check below yourself.
+
+## Check the write
+
+Run `python3 <skill directory>/scripts/check.py <each written file> --strict` after every write, and pass `MEMORY.md` as well when the index changed. It checks the hook (80 characters, no finished status), the topic (4 KB), the index (200 lines and 25 KB, bullets only), the frontmatter fields, and dated status lines such as "since 2026-10-19" outside the frontmatter.
+
+Rewrite until nothing this write introduced fails, and leave older problems for a `clean-memory` pass. Compact a topic over the limit to the claims that still hold; never split it into several topics.
+
+## Index pressure
+
+When `MEMORY.md` is past 180 lines or 22 KB, run a `clean-memory` pass, which deletes finished, false, and derivable topics. Never delete a line or a topic only to make room.

@@ -134,7 +134,7 @@ def known_owners_for(texts, own_slug):
     return owners
 
 
-def anchor_scope(anchor, siblings, top_levels, known_owners, own_slug):
+def anchor_scope(anchor, siblings, top_levels, known_owners, own_slug, home):
     context = anchor["context"]
     context_lower = context.lower()
     if any(re.search(r"(?<![\w-])" + re.escape(name.lower()) + r"(?![\w-])", context_lower) for name in siblings):
@@ -149,7 +149,7 @@ def anchor_scope(anchor, siblings, top_levels, known_owners, own_slug):
             return "cross-repo"
     if any(phrase in context_lower for phrase in HISTORY_PHRASES):
         return "historical"
-    return "repo"
+    return "cross-repo" if home else "repo"
 
 def sha_anchors(text):
     urls, uuids, found = [(match.start(), match.end()) for match in URL.finditer(text)], [(match.start(), match.end()) for match in UUID.finditer(text)], []
@@ -227,13 +227,12 @@ def topic_body(text):
     end = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
     return "".join(lines[end + 1:]) if end is not None else text
 
-def cleanup(root, memory):
-    sidecar = memory / ".clean-memory.json"
+def cleanup(root):
+    backups = resolver.backups_for(resolver.main_worktree(root))
     try:
-        last_run = json.loads(sidecar.read_text(encoding="utf-8")).get("last_run") if sidecar.is_file() else None
-    except (OSError, json.JSONDecodeError):
-        last_run = None
-    when = date_for(last_run)
+        when = max(filter(None, (date_for(path.name) for path in backups.iterdir() if path.is_dir())), default=None)
+    except OSError:
+        when = None
     if not when: return None, None
     result = run(["git", "rev-list", "--count", "--since=" + when.isoformat(), "HEAD"], root)
     try:
@@ -266,10 +265,9 @@ def format_check(memory):
     result = module.check(memory)
     return {"violations": result["violations"], "limits": result["limits"]}
 
-def record_topics(memory, entries, archive_entries, root, stale_days):
+def record_topics(memory, entries, root, stale_days):
     files = sorted(path for path in memory.glob("*.md") if path.name not in {"MEMORY.md", "ARCHIVE.md"} and path.is_file())
     indexed = {Path(entry["file"]).name for entry in entries}
-    archived = {Path(entry["file"]).name for entry in archive_entries}
     top_levels = {path.name for path in root.iterdir()}
     top_level_owners = {name.lower() for name in top_levels}
     siblings = sibling_repositories(root)
@@ -298,12 +296,12 @@ def record_topics(memory, entries, archive_entries, root, stale_days):
             if anchor["path"] in seen or not (anchor["path"].endswith(EXTENSIONS) or anchor["path"].lstrip("./").split("/", 1)[0] in top_levels):
                 continue
             seen.add(anchor["path"])
-            anchor["scope"] = anchor_scope(anchor, siblings, top_level_owners, known_owners, own_slug)
+            anchor["scope"] = anchor_scope(anchor, siblings, top_level_owners, known_owners, own_slug, root == Path.home().resolve())
             anchor["resolved"] = resolved_path(anchor["path"], root, tracked, basenames)
             paths.append(anchor)
         body = topic_body(text)
         shas, refs = sha_anchors(body), ref_anchors(body)
-        raw.append({"topic": path.stem, "bytes": len(data), "frontmatter_name": metadata.get("name"), "type": metadata.get("type"), "modified": metadata.get("modified"), "verified": metadata.get("verified"), "modified_date": modified, "age_days": (dt.date.today() - age_from).days, "index_hook": hook, "status": status_for(hook), "paths": paths, "shas": shas, "refs": refs, "uncited": not shas and not refs and not any(anchor["line"] for anchor in paths), "stale": (dt.date.today() - age_from).days > stale_days, "orphan_file": path.name not in indexed and path.name not in archived, "archived": path.name in archived and path.name not in indexed})
+        raw.append({"topic": path.stem, "bytes": len(data), "frontmatter_name": metadata.get("name"), "type": metadata.get("type"), "modified": metadata.get("modified"), "verified": metadata.get("verified"), "modified_date": modified, "age_days": (dt.date.today() - age_from).days, "index_hook": hook, "status": status_for(hook), "paths": paths, "shas": shas, "refs": refs, "uncited": not shas and not refs and not any(anchor["line"] for anchor in paths), "stale": (dt.date.today() - age_from).days > stale_days, "orphan_file": path.name not in indexed})
     newest = newest_changes(root, [record["modified_date"] for record in raw if record["modified_date"]])
     for record in raw:
         for anchor in record["paths"]:
@@ -314,14 +312,13 @@ def record_topics(memory, entries, archive_entries, root, stale_days):
     return raw, sha_states
 
 def report(root, memory, stale_days, use_gh):
-    index_path, archive_path = memory / "MEMORY.md", memory / "ARCHIVE.md"
+    index_path = memory / "MEMORY.md"
     index_text = index_path.read_text(encoding="utf-8", errors="replace")
-    archive_text = archive_path.read_text(encoding="utf-8", errors="replace") if archive_path.is_file() else ""
     format_data = format_check(memory)
     format_violations = format_data.get("violations", [])
     oversized = {item["file"] for item in format_violations if item["rule"] == "topic-size"}
-    entries, archive_entries = index_entries(index_text), index_entries(archive_text)
-    topics, sha_states = record_topics(memory, entries, archive_entries, root, stale_days)
+    entries = index_entries(index_text)
+    topics, sha_states = record_topics(memory, entries, root, stale_days)
     all_refs = [value for topic in topics for value in topic["refs"]]
     ref_states, skipped = refs_status(root, all_refs, use_gh)
     orphan_lines = [entry["line"] for entry in entries if not (memory / entry["file"]).is_file()]
@@ -344,22 +341,21 @@ def report(root, memory, stale_days, use_gh):
             if target not in names:
                 broken.append({"file": path.name, "link": target})
     over_budget = any(item["rule"] == "index-budget" for item in format_violations)
-    live = [topic for topic in topics if not topic["archived"]]
-    dead = [{"topic": topic["topic"], "anchor": anchor["anchor"]} for topic in live for anchor in topic["paths"] if anchor["dead"]]
-    path_total = sum(anchor["scope"] == "repo" for topic in live for anchor in topic["paths"])
+    dead = [{"topic": topic["topic"], "anchor": anchor["anchor"]} for topic in topics for anchor in topic["paths"] if anchor["dead"]]
+    path_total = sum(anchor["scope"] == "repo" for topic in topics for anchor in topic["paths"])
     path_dead = len(dead)
-    path_drifted = sum(anchor["drifted"] for topic in live for anchor in topic["paths"])
-    path_cross = sum(anchor["scope"] == "cross-repo" for topic in live for anchor in topic["paths"])
-    path_historical = sum(anchor["scope"] == "historical" for topic in live for anchor in topic["paths"])
-    sha_total = sum(len(topic["shas"]) for topic in live)
-    sha_unknown = sum(sha_states.get(value) == "unknown" for topic in live for value in topic["shas"])
+    path_drifted = sum(anchor["drifted"] for topic in topics for anchor in topic["paths"])
+    path_cross = sum(anchor["scope"] == "cross-repo" for topic in topics for anchor in topic["paths"])
+    path_historical = sum(anchor["scope"] == "historical" for topic in topics for anchor in topic["paths"])
+    sha_total = sum(len(topic["shas"]) for topic in topics)
+    sha_unknown = sum(sha_states.get(value) == "unknown" for topic in topics for value in topic["shas"])
     ref_total = len(all_refs)
     ref_closed = sum(ref_states.get(value) in {"CLOSED", "MERGED"} for value in all_refs)
-    uncited, stale = sum(topic["uncited"] for topic in live), sum(topic["stale"] for topic in live)
-    cleanup_days, cleanup_commits = cleanup(root, memory)
+    uncited, stale = sum(topic["uncited"] for topic in topics), sum(topic["stale"] for topic in topics)
+    cleanup_days, cleanup_commits = cleanup(root)
     mass_drift = path_total >= 20 and path_dead / path_total > 0.30
     index_bytes = len(index_text.encode("utf-8"))
-    summary = {"topics": len(topics), "archived": len(topics) - len(live), "index_lines": len(index_text.splitlines()), "index_bytes": index_bytes, "archive_lines": len(archive_text.splitlines()), "paths": {"total": path_total, "dead": path_dead, "drifted": path_drifted, "cross_repo": path_cross, "historical": path_historical}, "shas": {"total": sha_total, "unknown": sha_unknown}, "refs": {"total": ref_total, "closed_or_merged": ref_closed, "skipped": skipped}, "uncited": uncited, "stale": stale, "orphans": len(orphan_lines) + len(orphan_files), "last_cleanup_days": cleanup_days, "commits_since_cleanup": cleanup_commits, "mass_drift": mass_drift, "format_violations": len(format_violations)}
+    summary = {"topics": len(topics), "index_lines": len(index_text.splitlines()), "index_bytes": index_bytes, "paths": {"total": path_total, "dead": path_dead, "drifted": path_drifted, "cross_repo": path_cross, "historical": path_historical}, "shas": {"total": sha_total, "unknown": sha_unknown}, "refs": {"total": ref_total, "closed_or_merged": ref_closed, "skipped": skipped}, "uncited": uncited, "stale": stale, "orphans": len(orphan_lines) + len(orphan_files), "last_cleanup_days": cleanup_days, "commits_since_cleanup": cleanup_commits, "mass_drift": mass_drift, "format_violations": len(format_violations)}
     for topic in topics:
         topic["oversized"] = topic["topic"] + ".md" in oversized
         topic["path_total"] = sum(anchor["scope"] == "repo" for anchor in topic["paths"])
@@ -368,12 +364,12 @@ def report(root, memory, stale_days, use_gh):
         topic["path_drifted"] = sum(anchor["drifted"] for anchor in topic["paths"])
         topic["sha_unknown"] = sum(sha_states.get(value) == "unknown" for value in topic["shas"])
         topic["ref_closed"] = sum(ref_states.get(value) in {"CLOSED", "MERGED"} for value in topic["refs"])
-        topic["flags"] = [name for name, enabled in (("uncited", topic["uncited"]), ("stale", topic["stale"]), ("oversized", topic["oversized"]), ("orphan-file", topic["orphan_file"]), ("archived", topic["archived"]), ("excluded:" + str(topic["path_excluded"]), topic["path_excluded"] > 0)) if enabled]
-    return {"root": str(root), "memory": str(memory), "topics": topics, "dead_anchors": sorted(dead, key=lambda value: (value["topic"], value["anchor"])), "index": {"lines": len(index_text.splitlines()), "bytes": index_bytes, "archive_lines": len(archive_text.splitlines()), "orphan_lines": orphan_lines, "orphan_files": orphan_files, "broken_links": broken, "over_budget": over_budget}, "format": format_data, "leakage": leakage(root), "summary": summary}
+        topic["flags"] = [name for name, enabled in (("uncited", topic["uncited"]), ("stale", topic["stale"]), ("oversized", topic["oversized"]), ("orphan-file", topic["orphan_file"]), ("excluded:" + str(topic["path_excluded"]), topic["path_excluded"] > 0)) if enabled]
+    return {"root": str(root), "memory": str(memory), "topics": topics, "dead_anchors": sorted(dead, key=lambda value: (value["topic"], value["anchor"])), "index": {"lines": len(index_text.splitlines()), "bytes": index_bytes, "orphan_lines": orphan_lines, "orphan_files": orphan_files, "broken_links": broken, "over_budget": over_budget}, "format": format_data, "leakage": leakage(root), "summary": summary}
 def markdown(data):
     summary = data["summary"]
     cleanup = "last cleanup never" if summary["last_cleanup_days"] is None else "last cleanup {} days ago ({} commits since)".format(summary["last_cleanup_days"], summary["commits_since_cleanup"])
-    print("{topics} topics ({archived} archived), {index_lines} index lines ({index_bytes} B), {archive_lines} archive lines; live paths {paths[total]} ({paths[dead]} dead, {paths[drifted]} drifted; {paths[cross_repo]} cross-repo and {paths[historical]} historical excluded), shas {shas[total]} ({shas[unknown]} unknown), refs {refs[total]} ({refs[closed_or_merged]} closed or merged, {refs[skipped]} not looked up); {uncited} uncited, {stale} stale; orphans {orphans}; {cleanup}; mass drift {mass}.".format(**summary, cleanup=cleanup, mass="yes" if summary["mass_drift"] else "no"))
+    print("{topics} topics, {index_lines} index lines ({index_bytes} B); paths {paths[total]} ({paths[dead]} dead, {paths[drifted]} drifted; {paths[cross_repo]} cross-repo and {paths[historical]} historical excluded), shas {shas[total]} ({shas[unknown]} unknown), refs {refs[total]} ({refs[closed_or_merged]} closed or merged, {refs[skipped]} not looked up); {uncited} uncited, {stale} stale; orphans {orphans}; {cleanup}; mass drift {mass}.".format(**summary, cleanup=cleanup, mass="yes" if summary["mass_drift"] else "no"))
     print("\n| topic | bytes | age days | status | paths dead/total | drifted | shas unknown | refs closed | flags |\n| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- |")
     topics = sorted(data["topics"], key=lambda value: (-value["path_dead"], -value["path_drifted"], -value["age_days"], value["topic"]))
     for topic in topics:

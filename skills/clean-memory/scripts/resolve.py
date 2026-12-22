@@ -12,6 +12,7 @@ from pathlib import Path
 HOME = Path.home()
 PROJECTS = HOME / ".claude" / "projects"
 WIKI = HOME / ".gode" / "wiki"
+BACKUPS = HOME / ".local" / "state" / "clean-memory"
 
 
 def encode_claude_project(path: Path) -> str:
@@ -110,6 +111,10 @@ def topic_fields(lines: list[str], directory: Path) -> dict[str, str]:
     return values
 
 
+def backups_for(root: Path) -> Path:
+    return BACKUPS / encode_claude_project(root)
+
+
 def resolve(cwd: Path) -> dict[str, object]:
     cwd = cwd.resolve()
     git_root = main_worktree(cwd)
@@ -184,6 +189,7 @@ def main() -> int:
         print(f"dir {info['dir']}")
         print(f"index {info['index']}")
         print(f"root {info['root']}")
+        print(f"backups {backups_for(Path(info['root']))}")
     else:
         print(f"missing {info['dir']}")
         print(f"root {info['root']}")

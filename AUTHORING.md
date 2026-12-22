@@ -1,6 +1,6 @@
 # Authoring skills
 
-Rules every skill under `skills/` follows; AGENTS.md names the section each kind of change reads first. Where a skill breaks a rule here, the skill is fixed.
+Every skill under `skills/` follows these rules, and a skill that breaks one is fixed. AGENTS.md says which section to read before each kind of change.
 
 ## Anatomy
 
@@ -24,46 +24,57 @@ argument-hint: "<args>"      # optional
 ...
 ```
 
-Detail that is looked up rather than read every run (large tables, repeated mechanics, build sequences) goes in `skills/<name>/references/<file>.md` behind a one-sentence pointer from `SKILL.md`, because every line of `SKILL.md` loads on every run; `ship-pr/references/monitor.md` is the model.
+Detail that is looked up rather than read every run (large tables, repeated mechanics, build sequences) goes in `skills/<name>/references/<file>.md`, because every line of `SKILL.md` loads on every run. `SKILL.md` links each reference directly and says when to read it; a reference over 100 lines opens with a list of its sections. `ship-pr/references/monitor.md` is the model.
 
-Two parts set the quality bar, and every skill whose output a person reads carries them:
+Every skill whose output a person reads also carries the two parts that set its quality bar:
 
-- The intent line under `## Instructions` opens with the one rule that matters, in bold (`**The one rule: ...**`), then names what a great result looks like and points at the examples.
-- `skills/<name>/examples/` holds one output that cleared the bar for each distinct shape of output the skill produces, usually one or two (real ones when they exist, each opening with a sentence on why it is the bar) and one rejected output whose every fault is named against the rule it breaks. The skill tells the agent to open the closest example before producing its output and to check the draft against the rejected one.
+- **The intent line** under `## Instructions` opens with the one rule that matters, in bold (`**The one rule: ...**`), then says what a great result looks like and links the examples.
+- **`skills/<name>/examples/`** holds one good output for each shape the skill produces, usually one or two, real when one exists, each opening with a sentence on why it is the bar. Beside them is one rejected output with each fault named. The skill tells the agent to open the closest good example before writing and to check the draft against the rejected one.
 
-## The diet
+## Writing
 
-Every skill obeys these.
+The reader is a capable model that knows software and has never seen this maintainer's work. Write what it cannot know: the outcome, the constraint and its reason, the exact command, the call this maintainer makes differently. The rules follow Anthropic's [prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) and [skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) guides.
 
-1. `validate-skills.mjs` fails on boilerplate (a "Runtimes that do not auto-run" paragraph, a standalone `### Input`, a Distinct from siblings block), on a missing `**The one rule` line, and on a description of more than one sentence.
-2. The `description` is a routing signal rather than instructions the run follows, never a process summary.
-3. The `Rules` section keeps only additive safety guards. Delete any bullet that restates a Process step.
-4. Imperative, with the fault that taught the rule. State what to do and cut generic rationale; when a rule came from a real failure, end it with `(seen: <the failure, in the words that reported it>)`, one clause and no story, because a rule that carries the fault that taught it is followed more reliably than the rule alone.
-5. Prefer flat numbered or bulleted lists. Each `###` sub-heading costs two lines.
+1. Keep a sentence only if a capable model would act differently without it. Cut explanations of common tools, generic virtues ("be thorough"), and advice it already follows.
+2. Say each thing once, in the place the agent needs it. The intent line holds the goal, the Process holds the work, and `Rules` holds only guards that belong to no single step.
+3. Give each step one action. Put its exceptions in sub-bullets that open with their condition, and put parallel cases in a table. `validate-skills.mjs` fails on a `SKILL.md` paragraph or list item over 120 words, because a rule buried in a long step gets skipped.
+4. State what to do. Keep "never" for a boundary the agent must not cross (irreversible, visible to others, outside the permission it was given), and give the reason when it is not obvious.
+5. Give the reason, not the incident: one "because" clause in general terms that lets the agent judge a case the rule does not name. Counts, dates, quotes, and issue numbers go in the commit that adds the rule; `validate-skills.mjs` fails on a `(seen: ...)` clause.
+6. Match precision to risk. Give the exact command where only one sequence is safe, and the outcome with its constraints where judgment decides.
+7. Write whole sentences in plain words, and use one term for one thing throughout. Clipped fragments are shorter but harder to follow.
+8. Keep a normal voice. Capitals and stacked warnings make an agent overcautious, and "try to" or "if possible" on a requirement reads as permission to skip it.
+9. Replace a rule in place when it changes. A new exception appended to an old rule is a sign that the rule needs restating.
+10. Name only what stays true. A version, model name, or tool limit that will age goes in a reference with the command that rechecks it.
 
-## Rigor over line count
+## What stays
 
-- `validate-skills.mjs` caps each `SKILL.md` at 20 KiB; when this file and the script disagree, the script wins.
-- A skill near the cap moves procedural mechanics (watch commands, wrappers, formats) into references and keeps every decision rule in `SKILL.md`, because a rule that only a reference holds gets skipped.
-- Never cut verification ladders, exact gh and GraphQL commands, `--json` field lists, output templates and schemas, decision tables, or safety guards when tightening a skill, because they are what make it more correct than a one-liner.
-- After tightening a skill, verify that every load-bearing command, query, and template survived verbatim.
+- Commands, GraphQL queries, `--json` field lists, output templates, decision tables, permission limits, and safety guards survive a rewrite verbatim, because they are what a capable model cannot reconstruct.
+- Every obligation of the old text has a home in the new one, or is dropped on purpose under a Writing rule. Compare the two before finishing.
+- `validate-skills.mjs` caps each `SKILL.md` at 20 KiB. A skill near the cap moves mechanics (watch commands, wrappers, formats) into references and keeps every decision in `SKILL.md`, because a rule only a reference holds gets skipped.
 
 ## Conventions
 
-- Naming: `verb-noun`, imperative, reads like the `/command` it becomes (`create-pr`, `verify-pr`, `ship-pr`).
-- Register: in-repo formal. Sentence case, no hard wrapping of prose; `validate-skills.mjs` fails on an en or em dash outside code.
-- Quote a `description` that contains `: `, or rephrase the colon to a period or semicolon; `validate-skills.mjs` fails on frontmatter that does not parse.
-- A `description` leads with the job in the user's own words, not with the skill's mechanism, and is written in English.
-- Everything in this repository is English, because it is public: skill text, references, examples, eval prompts and graders, scripts, and docs. A `(seen: ...)` clause or an eval prompt paraphrases an ask made in another language in English, keeping its everyday wording; another language appears only where code needs the exact string (a UI label a script matches, a fixture that tests wide characters). `validate-skills.mjs` fails on text in a non-Latin script outside code in `skills/` and `evals/` markdown.
-- A step that drives an outside tool names the operation it needs and takes the tool from those the session exposes; vendor tool names live in a reference table beside each tool's traps, never in a Process step, because tools differ across machines and change over time.
-- Context probes must be portable to macOS bash 3.2: a `case` pattern inside `$()` needs a leading `(`.
-- Every Context probe exits 0 in every environment (end a fallible one with `cmd 2>/dev/null || echo "(none)"`, or `out=$(...); echo "${out:-(none)}"` after a pipeline); `scripts/check-probes.py` asserts it.
-- A skill that can run longer than a few minutes sizes the job first: it tells the user the size and a time estimate before starting, runs `date` at each step, and reports when a step runs past twice its share.
-- Context probes never use positional parameters, awk fields included; parse `$ARGUMENTS` in the Process. `validate-skills.mjs` fails on them.
-- A piped check keeps its exit status with `set -o pipefail`, because `cmd | tail` reports tail's success.
-- A step that waits on an external process states a heartbeat (a visible status line per tick plus a liveness recheck) and a wall-clock budget with its expiry action (keep waiting through the expected window, drop only an item gone quiet well past it, surface failures as blockers, kill and report owned processes); no skill ships an unbounded wait.
-- A command bound delivers SIGTERM, as the wrapper in ship-pr's `references/monitor.md` does, never a bare `alarm`; `exec`, because `gh` and other Go binaries catch SIGALRM and keep running.
-- Process steps are written to be copied into the executing agent's plan verbatim, one self-contained action each; a consciously skipped step stays visible as `skip: <reason>` rather than silently dropped. An agent that paraphrases a checklist drops its gates.
+### Names and language
+
+- Name a skill `verb-noun` in the imperative, so that it reads like the `/command` it becomes (`create-pr`, `verify-pr`).
+- A `description` is one sentence that names the job in the user's own words and when to use it, because it decides routing; the mechanism belongs in the body. Quote one that contains `: `, because `validate-skills.mjs` fails on frontmatter that does not parse.
+- Write in sentence case, without hard wrapping, and without en or em dashes outside code; `validate-skills.mjs` asserts the dashes.
+- Everything in this repository is in English, because it is public. An eval prompt paraphrases an ask made in another language and keeps its everyday wording. Another script appears only inside code that needs the exact string (a UI label a script matches, a fixture that tests wide characters), which `validate-skills.mjs` asserts for `skills/` and `evals/` markdown.
+- A step names the operation it needs and takes the tool from those the session has, because tools differ across machines and change. Vendor tool names go in a reference table, each beside its traps.
+
+### Context probes
+
+- A probe exits 0 in every environment, which `scripts/check-probes.py` asserts: end a fallible one with `cmd 2>/dev/null || echo "(none)"`, or use `out=$(...); echo "${out:-(none)}"` after a pipeline.
+- A probe runs on macOS bash 3.2, where a `case` pattern inside `$()` needs a leading `(`.
+- A probe uses no positional parameters, awk fields included, because the harness replaces them with arguments. Parse `$ARGUMENTS` in the Process.
+
+### Steps that run or wait
+
+- A Process step reads well when copied word for word into the agent's plan, because an agent that paraphrases a checklist drops its gates. A step skipped on purpose stays visible as `skip: <reason>`.
+- A skill that can run longer than a few minutes tells the user the size and a time estimate before it starts, runs `date` at each step, and reports a step that passes twice its share.
+- A step that waits on something external gives a heartbeat (a visible status line per tick, after checking that the thing is still alive) and a wall-clock budget. It also says what happens when the budget runs out: which items may be dropped, which failures are blockers, and which owned processes are killed and reported.
+- A time limit on a command sends SIGTERM, with the wrapper in ship-pr's `references/monitor.md`. A bare `alarm` followed by `exec` does not stop `gh` and other Go binaries, which catch SIGALRM.
+- A piped check runs under `set -o pipefail`, because the pipe otherwise reports the last command's exit status.
 
 ## Standing alone
 
@@ -76,20 +87,21 @@ A skill works when it is the only one installed, because `npx skills add --skill
 
 ## Evals
 
-- Every skill has a routing case in the user's own words (`validate-skills.mjs` fails on a skill without one), and a skill whose output a person reads has a quality case for its one rule: `evals/<skill>-<case>/prompt.md` plus `graders/*.md`, in the format `claude plugin eval init --bare` writes.
-- A case puts the whole scenario in its prompt and allows `[Skill, Read, Bash]`, because an eval run has no network, a redirected home, and an empty working directory.
-- Routing graders are `tool_used` on `Skill` with `arm: both`; quality graders are `llm` judges with a concrete criterion, or `regex` with the pattern in frontmatter.
+- Every skill has a routing case in the user's own words, which `validate-skills.mjs` asserts. A skill whose output a person reads also has a quality case for its one rule. A case is `evals/<skill>-<case>/prompt.md` plus `graders/*.md`, in the format `claude plugin eval init --bare` writes.
+- An eval run has no network, a redirected home, and an empty working directory, so a case puts the whole scenario in its prompt and allows `[Skill, Read, Bash]`.
+- A routing grader is `tool_used` on `Skill` with `arm: both`. A quality grader is an `llm` judge with a concrete criterion, or a `regex` with the pattern in frontmatter.
 - A quality criterion states the outcome the user asked for, so that the skill's own success check cannot satisfy it alone.
-- A case passes with the skill and scores lower without it; a case whose delta stays 0 across runs is rewritten so the no-skill arm is not handed the answer, kept with the `guard` tag only when it guards a mistake the skill itself once made, or deleted, because each run of it is paid.
+- A case passes with the skill and scores lower without it. When the difference stays 0 across runs, rewrite the case so that its prompt does not give the answer away, or delete it, because each run is paid. Keep one with no difference, tagged `guard`, only when it guards against a mistake the skill itself once made.
 
 ## How a skill improves
 
-Watch it run on a real ask, name what is wrong in one sentence, turn that sentence into the rule with its `(seen: ...)`, add an eval case that fails without the fix, fix it, and look again. The usage records (`distill-session`) say where to look first: rules the agent ignored, verdicts the user overturned, and asks that never routed. Change a skill here and reinstall it (`npx skills update -g -y`), because an installed copy edited in place diverges per machine and the next update overwrites it.
+1. Watch it run on a real ask. The usage records (`distill-session`) show where to look first: rules the agent ignored, verdicts the user overturned, and asks that never routed.
+2. Name what is wrong in one sentence, and add an eval case that fails because of it.
+3. Fix the text that should have prevented it, and watch again.
+4. Reinstall it (`npx skills update -g -y`). An installed copy edited in place differs per machine, and the next update overwrites it.
 
-A skill whose goal must hold after it runs (docs that stay rules, a memory store that stays small, a contract the next session keeps) is judged on the tree a week after its first real runs, never on its own checks passing: it names the measurement that shows the property held (`measure.py --since`, `check.py --dir`), and `distill-session` takes it.
-
-A guard that holds such a property runs as a PostToolUse hook in every harness that edits here (Claude Code, Codex, Grok) and parses each one's payload, because a Claude-only hook misses the other harnesses' writes.
+A skill whose goal must hold after it runs (docs that stay rules, a memory store that stays small) is judged on the tree a week after its first real runs, not on its own checks. It names the measurement that shows the property held (`measure.py --since`, `check.py --dir`), and `distill-session` takes it. A guard for such a property is a PostToolUse hook in every harness that edits here (Claude Code, Codex, Grok) and parses each one's payload, because a hook in one harness misses the others' writes.
 
 ## Before you ship
 
-Before shipping, run the checks AGENTS.md lists under Commands.
+Run the checks AGENTS.md lists under Commands.

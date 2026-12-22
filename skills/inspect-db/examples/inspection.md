@@ -1,6 +1,6 @@
 # Inspection (illustrative)
 
-The bar for an inspection: the answer first, the route and environment named once and true for every query, bounded queries with the evidence they returned, both sides of every drift quoted, and nothing written or printed that a reader could use to reach the database. The database, host, and numbers below are invented; the shape is what matters. The report's language follows the user; this structure and density do not change.
+The bar for an inspection: the answer first, the route and environment named once and true for every query, bounded queries with the evidence they returned, and both sides of every drift quoted. The database, host, and numbers are invented. The report's language follows the user; this structure and density do not change.
 
 ---
 

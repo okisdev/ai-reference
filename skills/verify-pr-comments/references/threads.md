@@ -1,8 +1,8 @@
 # Review thread read
 
-Invoked from verify-pr-comments step 2 and from approve-pr step 4. `reviewThreads` is GraphQL-only, and one query returns at most 100 threads, so a PR with more loses every thread past the hundredth. Loop on `pageInfo` until `hasNextPage` is false.
+`reviewThreads` exists only in GraphQL, and one query returns at most 100 threads. Loop on `pageInfo` until `hasNextPage` is false, or every thread past the hundredth is lost.
 
-Parameterize `<owner>`, `<repo>`, and `<num>`; `-F` sends the number as a JSON Int.
+Fill in `<owner>`, `<repo>`, and `<num>`. `-F` sends the number as a JSON Int.
 
 ```bash
 set -o pipefail
@@ -34,4 +34,4 @@ while :; do
 done
 ```
 
-The loop prints one compact JSON thread per line. Filter it by piping `done` into `jq -s`, for example `done | jq -s '[.[] | select(.isResolved == false)] | length'` for the unresolved count. A comment's `databaseId` is its REST id, which joins a thread to the inline comments from `pulls/<num>/comments`.
+The loop prints one compact JSON thread per line. To filter, pipe `done` into `jq -s`; `done | jq -s '[.[] | select(.isResolved == false)] | length'` gives the unresolved count. A comment's `databaseId` is its REST id, which joins a thread to the inline comments from `pulls/<num>/comments`.

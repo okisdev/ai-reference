@@ -1,6 +1,6 @@
 # Clean review (illustrative)
 
-The bar for a PR that needed fixes and now holds: the verdict leads with the one reason it holds, and everything after it is something the patch cannot say for itself, which is why the displaced approach lost, what was run and what it printed, and the trap the next reader falls into. The PR, files, and numbers are invented; the shape is the bar.
+This is the bar for a PR that needed fixes and now holds, because everything after the verdict is something the patch cannot say for itself. The PR, files, and numbers are invented.
 
 ---
 

@@ -6,10 +6,12 @@ This report loses requested work before the build and treats intermediate succes
 
 ## Why it fails
 
-- Today's API deploy grants no separate release or merge authority. Check automatic triggers before acting.
-- Staging can include unrelated edits. Snapshot both repositories first and trace the unstaged retry fix and untracked module into the consumed library. A clean checkout omits both.
-- The app tag hides the plugin's older baseline. Read its own catalog and compare the downloaded artifact with the intended release even when publication reports success.
-- Dropping a column while the running API reads it breaks production. Record usable recovery points, show the SQL, retire incompatible readers and obtain explicit approval before the drop.
-- Prove the deployed API revision with endpoint checks and a minute of logs before advancing. Let CI own its publication and verify the resulting artifact.
-- A deploy alone does not authorize a remote install. When an update and tests are requested, verify the installed artifact and running process on that machine and run the tests there. Local results cannot establish remote success.
-- Report remaining differences, rollback points and phase timings before claiming completion.
+- `turned today's API deploy into another release`: an API deploy grants no release or merge authority, and neither does an earlier run.
+- `committed everything staged`: staging can include unrelated edits.
+- `built the library from a clean checkout`: a clean checkout omits the unstaged retry fix and its untracked module, so the requested behavior never ships.
+- `The latest app tag shows no plugin changes`: the plugin's live baseline is older than the tag. Only its own catalog shows what users run.
+- `dropped the old column, deployed the API`: the running API still reads the column, so the drop comes after that API retires and needs the user's explicit approval.
+- `merged and published by hand while CI ran`: CI owns that publication, and the merge did not wait for proof of the deployed API.
+- `The workflow passed`: a green workflow does not show what users download.
+- `The remote installer printed 2.9.0 and local tests passed`: nobody asked for a remote install, and neither line shows which build is running on that machine.
+- `All done`: the report names no remaining differences, rollback points, or phase timings.

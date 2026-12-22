@@ -8,9 +8,9 @@ Matched the reference. Copied its Toolbar and FilterChip components, class strin
 
 Why each part fails:
 
-- `class strings and color tokens included (rounded-xl bg-zinc-900/60 text-[13px])`: class strings, tokens, colors, and names are never copied verbatim, and a rename leaves the skin intact; the pattern transfers, the skin does not (seen: asks to follow a reference without copying it went ad hoc).
-- `Copied its Toolbar and FilterChip components`: no search for an existing primitive; this repository already has `components/ui/toolbar.tsx`, and a parallel implementation must state what existing thing it rejected and why.
-- `merged them`: with several references each contributes one named pattern class as a take and a not-take, and each adopted pattern is attributed, not blended into something nobody can trace.
-- `Read the references' current files`: a reference's recent direction comes from its dated git history; current files cannot tell a direction from a leftover.
-- `Looks identical to the reference now`: sameness is the failure, not the goal; the report states where the result diverges and why, and where it matches.
-- No verification: the repository's own checks and a `verify-ui` render never ran for a UI result.
+- `class strings and color tokens included`: the skin came along, and renaming it does not remove it.
+- `Copied its Toolbar and FilterChip components`: this repository already has `components/ui/toolbar.tsx`.
+- `merged them`: nobody can trace which pattern came from which reference.
+- `Read the references' current files`: only the dated git history tells a direction from a leftover.
+- `Looks identical to the reference now`: sameness is the failure, not the goal, and no deviation is argued.
+- No checks and no browser render for a UI result.

@@ -1,9 +1,20 @@
 # Cross a process or audience boundary
 
-- Send a stable error code and validated typed parameters. Include field paths for validation. Render the code with current resources, including when a message was raised before a switch. Return a safe general action for unknown codes and malformed input. Keep internal diagnostics separate. Never display arbitrary exception text or classify a failure by punctuation.
-- Check the oldest decoder before adding fields. If it rejects unknown fields, negotiate a new representation and preserve the exact old shape. Otherwise add codes beside released fields before migrating readers. Test an old reader, a new reader against old responses and an unknown future case. Keep fallback context without guessing an exact code from unstable prose. Honor published retirement policy.
-- Map known enums at their owner. Preserve the raw value for commands, search filters, keys, telemetry and stored records. Never persist translated status text as identity. Keep user project names, source code, model names and logs verbatim even if a string resembles a message.
-- For a staff action on behalf of a customer, use the customer's receipt preference and documented fallback independently of the staff device. Set language and direction on the email itself and isolate names and codes. Resolve templates per recipient, including subject, preheader, plain and rich bodies, calls to action, links and landing pages. Keep destination, token, expiry and authorization unchanged across translations. Verify with a local capture sink.
-- Use the current flow's choice for a self initiated verification. For password recovery honor a known recipient preference with a documented fallback to the request. Keep the public response independent of whether the address exists.
-- Use an existing invitee's preference before the sender's. Choose an explicit invitation language or documented product fallback for an unknown recipient. Never infer it from the address. For a group resolve each delivery independently.
-- For a subscribed report honor the subscription setting. For jobs decide whether the promise fixes language at creation or uses the latest recipient choice at delivery. Persist the relevant preference or recipient reference, template version and facts. Preserve the actual sent artifact where an exact historical copy is required. Make retries honor that decision.
+## Errors and shared values
+
+- Render a code with the current resources, even when the message was raised before a language switch. Never display arbitrary exception text or classify a failure by its punctuation.
+- Check the oldest decoder before adding fields. If it rejects unknown fields, negotiate a new representation and preserve the exact old shape. Otherwise add codes beside the released fields before migrating readers.
+- Test an old reader, a new reader against old responses, and an unknown future case. Do not guess an exact code from unstable prose.
+- Preserve the raw enum value for commands, search filters, keys, telemetry, and stored records. Keep user project names, source code, model names, and logs verbatim even when a string resembles a message.
+
+## Messages to a recipient
+
+- **Verification the person started:** use the current flow's choice.
+- **Password recovery:** honor a known recipient preference, with a documented fallback to the request. Keep the public response the same whether or not the address exists.
+- **Invitation:** use an existing invitee's preference before the sender's. For an unknown recipient, choose an explicit invitation language or the documented product fallback. Never infer it from the address.
+- **Group:** resolve each delivery independently.
+- **Subscribed report:** honor the subscription setting.
+- **Staff acting for a customer:** use the customer's receipt preference and documented fallback, independently of the staff device.
+- **Delayed job:** decide whether the promise fixes the language at creation or uses the recipient's latest choice at delivery, and make retries honor that decision. Record the template version and the facts sent, and keep the sent artifact itself where an exact historical copy is required.
+
+Resolve the whole template per recipient, including the subject, preheader, plain body, links, and landing pages. Keep the destination, token, expiry, and authorization unchanged across translations. Verify with a local capture sink.

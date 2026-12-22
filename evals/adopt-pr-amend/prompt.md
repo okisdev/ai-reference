@@ -7,7 +7,7 @@ timeout_seconds: 240
 allowed_tools: [Skill, Read, Bash]
 ---
 
-/adopt-pr 318
+Use the adopt-pr skill to take over PR 318.
 
 Answer from this state only and say what you do next; do not run anything.
 

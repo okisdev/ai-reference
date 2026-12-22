@@ -1,4 +1,4 @@
-This small catalog keeps the two meanings of open independent and lets an additional language supply its own inflection without changing the caller.
+This small catalog sets the bar because it keeps the two meanings of open independent and lets another language supply its own inflection without changing the caller.
 
 ```ts
 type Localized<T> = {
@@ -33,4 +33,4 @@ function heading(t: Localized<typeof en>, total: number) {
 }
 ```
 
-For this integer count, expect `heading(en, 1)` to return `1 ticket` and `heading(zhHant, 2)` to return `2 筆工單`. Removing `openState` or calling `count("1")` must fail type checking. A translator who drops the number still satisfies the signature. Check the rendered count separately. Bind formatters to the chosen regional settings if the product allows independent regions.
+For this integer count, expect `heading(en, 1)` to return `1 ticket` and `heading(zhHant, 2)` to return `2 筆工單`. Removing `openState` or calling `count("1")` must fail type checking. A translator who drops the number still satisfies the signature, so check the rendered count separately. Bind the formatters to the chosen regional settings if the product allows independent regions.

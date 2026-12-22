@@ -2,6 +2,27 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.71] (2026-12-22)
+
+### Changed
+
+- Every skill, reference and example is rewritten to state each rule once, in plain sentences, with its reason instead of the incident behind it. Steps that a capable model takes unprompted are gone, and the commands, tables, approval gates and guards stay.
+- commit-changes now also regroups commits already on the branch, behind a plan, a question and a backup that includes uncommitted work. A call from another skill never rewrites history.
+- release-changes sends TestFlight builds and traces an upload that never arrived. refactor-repo finds and retires backward compatibility. speed-up-workflow covers CI waits and runner cost. design-dashboard decides what a page shows and in which charts, on its own or inside a redesign.
+- clean-memory corrects a wrong topic in place and deletes one that is false, finished or recorded elsewhere, instead of moving it to ARCHIVE.md or writing up what it used to claim. It also cleans the home directory's memory, and snapshots go to `~/.local/state/clean-memory`, outside any synced store. The write check rejects hooks for finished work.
+- normalize-md is the entry for a request that covers docs and memory together, and checks the global rules when named.
+- execute-plan keeps its ledger as a Markdown table.
+- The validator rejects incident clauses, steps over 120 words and copies of a shared file that have drifted apart.
+
+### Fixed
+
+- upgrade-deps leaves workflows and the Node version alone unless asked, and distinguishes a refresh of a workflow pin from a major upgrade. verify-ui finds servers on Vite's default ports.
+- draft-reply and approve-pr pass every body through a file or standard input, so backticks in it never run as commands.
+
+### Removed
+
+- organize-commits is merged into commit-changes, upload-testflight into release-changes, plan-charts into design-dashboard, optimize-ci into speed-up-workflow and retire-legacy into refactor-repo. An update leaves the old copies installed, so remove them with `npx skills remove <name> -g`.
+
 ## [0.0.70] (2026-12-21)
 
 ### Changed
