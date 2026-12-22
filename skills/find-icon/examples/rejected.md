@@ -8,8 +8,8 @@ Added GitHub and settings icons. I wrote the GitHub octocat path from memory sin
 
 Why each part fails:
 
-- `wrote the GitHub octocat path from memory`: path data is fetched from the source and extracted by script; a retyped path is a known transcription failure.
-- `imported GithubIcon from lucide-react`: no existence proof; lucide-react 1.0 removed all brand icons and the installed version decides, so the member is a phantom that a build skipping type errors renders as nothing.
-- `the gear emoji for settings`: an emoji stands in for an icon; `Settings` exists in lucide, and a text substitute is never the delivery.
-- `a blue fill and a rounded gray background`: brand marks keep their official colors, a mono mark follows `currentColor`, and no icon is wrapped in a background chip.
-- `Should work.`: the typecheck, the build, and the render never ran, and the report has no per-target table of source, identifier, and delivery form.
+- `wrote the GitHub octocat path from memory`: a long path typed by hand comes out wrong.
+- `imported GithubIcon from lucide-react`: lucide-react 1.0 removed all brand icons, and a build that skips type errors renders the missing member as nothing.
+- `the gear emoji for settings`: an emoji is not an icon, and lucide has `Settings`.
+- `a blue fill and a rounded gray background`: a mono mark follows `currentColor`, and no icon sits in a background chip.
+- `Should work.`: the typecheck never ran, and no source or identifier is named for either target.

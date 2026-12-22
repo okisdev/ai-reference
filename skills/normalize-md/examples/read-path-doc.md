@@ -1,6 +1,6 @@
 # A read-path doc rewrite that clears the bar (illustrative)
 
-The bar for a doc an instruction file orders agents to read: every rule stays as one bullet under the concern it governs, every description of what the app shows today goes with the file that records it, the orders to update the doc alongside code are gone, and the pointer names the section a change needs. The app, numbers, and files are invented; the shape is the bar.
+The bar: every rule survives as one bullet, and every description and every order to update the doc alongside code is gone. The app and numbers are invented.
 
 Before, `apps/desktop/AGENTS.md` (excerpt):
 
@@ -61,14 +61,7 @@ Report, as the user reads it:
 ````
 apps/desktop/DESIGN.md is a read-path doc (required: apps/desktop/AGENTS.md:4 orders it read before any UI change). 41 KB to 9 KB against the 16 KB target.
 Kept: the badge radius and the Pulse and StatusDot rules, one bullet each under Components; the section rhythm as a token rule, without its story.
-Dropped: the Inbox paragraph (as-built description; src/inbox/ThreadList.tsx records it, and no rule in it governs another surface); the drift log D1 to D9 (dates and incidents; git and the PRs carry them); "a change to this file first" and "to this file in the same change" (accretion orders; the editing contract's amendment triggers replace them).
+Dropped: the Inbox paragraph (as-built description; src/inbox/ThreadList.tsx records it, and no rule in it governs another surface); the drift log D1 to D9 (dates and incidents; git and the PRs carry them); "a change to this file first" and "to this file in the same change" (accretion orders; the Editing docs section replaces them).
 Changed: the precedence line covers rules only; the AGENTS.md pointer names Tokens and Components instead of the whole file.
 Loss check in a fresh subagent: no obligation of the old doc is missing. measure.py --strict: clean, no accretion order left.
 ````
-
-Why it clears the bar:
-
-- Every rule survives as one bullet under the concern it governs, and the one decision buried in the drift log, the section rhythm, stays as a rule without its date, its number, or its story.
-- The Inbox paragraph goes with the file that records it, because a doc that restates what a surface shows today must change with every change to that surface.
-- Both orders that made each code change a doc change are gone, and the precedence line says the code is fixed where it breaks a rule, so no description is written down to win.
-- The pointer sends a UI change to the two sections it needs instead of the whole doc, and the report names the line that made the doc required reading.

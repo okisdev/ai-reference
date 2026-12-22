@@ -20,11 +20,10 @@ Closes #12
 
 Why each part fails:
 
-- `Feat: Add Recap Activity Skill`: the title is lowercase after the type; Title Case reads as a template.
-- `## Summary`: section headings are lowercase.
-- `skill - it lets you`: a hyphen used as sentence punctuation; break with a period, semicolon, or comma.
-- The paragraph is hard-wrapped at 76 columns; a paragraph stays on one line.
-- `super useful for weekly reports`: sells instead of naming the mechanism a reviewer checks.
-- `- [x] Tested` and `- [x] Works on Linux`: pre-checked without the command or the result it showed, and the second was never run; check only what was verified, with its command and outcome.
+- `Feat: Add Recap Activity Skill` and `## Summary`: titles and headings are lowercase.
+- `skill - it lets you`: a hyphen stands in for sentence punctuation.
+- The paragraph is hard-wrapped.
+- `super useful for weekly reports`: it sells the change instead of naming the mechanism a reviewer checks.
+- `- [x] Tested` and `- [x] Works on Linux`: neither names its command or result, and the second was never run.
 - `Closes #12` at the bottom: the closes line comes first, with a lowercase keyword.
-- The trailer: no trace of how the PR was made (seen: tool trailers and session links the user had to strip from merged PRs).
+- The trailer: nothing in the PR says how it was made.

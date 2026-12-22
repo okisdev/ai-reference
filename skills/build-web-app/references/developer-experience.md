@@ -1,19 +1,10 @@
 # Test the path a developer gets
 
-## First successful use
-
-1. Start outside the repository in a clean consumer using the supported runtime and published package or candidate distribution. Follow only the shipped quickstart. Record elapsed time, steps, manual substitutions and where a newcomer has to guess. Mark which distribution was tested.
-2. Put prerequisites, installation, minimal configuration, one runnable call, expected output and a verification step together. Supply known endpoint and project values from the selected context. Use placeholders for credentials and identify where to obtain a scoped test credential. Keep server secrets out of browser examples, command history, screenshots and logs.
-3. Run the public example unchanged except for documented substitutions. Trace a unique receipt from the intended environment and external producer into the same project in a fresh reader. Distinguish key issued, connectivity test, sample accepted, real application connected and useful result. A positive project count can come from another producer.
-4. Show the next meaningful task and a direct link or command to inspect the result. Test a second use after setup and recovery after interrupted configuration. A repeatable setup should preserve existing values and report what changed.
-
-## Keep common calls easy to learn
-
-- Compare the same task in each supported SDK, CLI and HTTP example. Keep concepts, units, errors and defaults consistent while using idiomatic naming, completion, asynchronous patterns and batching. Compare the number of required choices and calls.
-- Exercise invalid configuration, wrong endpoint or project, expired or insufficient credentials, paused ingestion, incompatible input, rate limits, timeouts and a service outage where applicable. Return a stable code, actionable next step and safe correlation identifier. State whether retry is safe. Avoid exposing another tenant's existence.
-- Check CLI exit status and machine readable output independently of human guidance. Run pasted snippets against the shipped interface. Test an upgrade with a previous client, saved configuration and a minimal migration example.
-- For a failed setup, follow only the displayed recovery instructions and verify that the original intended action succeeds once. Provide a redacted diagnostic path when self service stops.
-
-## Maintain the application
-
-For a new development entry point, prove a clean checkout can start locally, create isolated fixtures, debug one route or worker, run a focused test and exercise a migration without production access. Identify differences from deployed behavior and how to test each. Reuse existing commands and the same domain contracts across examples, local services and production. Measure the number of definitions a routine field change must update.
+- Start outside the repository in a clean consumer, using the published package or candidate distribution, and follow only the shipped quickstart. Record which distribution was tested and where a newcomer has to guess.
+- Fill in the known endpoint and project values from the selected context. Use placeholders for credentials, and say where to obtain a scoped test credential. Keep server secrets out of browser examples, command history, screenshots, and logs.
+- Trace a unique receipt from the intended environment and external producer into the same project in a fresh reader. Show key issued, connectivity test, sample accepted, real application connected, and useful result as separate states, because a positive project count can come from another producer.
+- Exercise a wrong endpoint or project, an expired or insufficient credential, paused ingestion, and an outage. Return a stable code, an actionable next step, and whether a retry is safe, without exposing another tenant's existence. Follow only the displayed recovery, and verify that the original action succeeds once.
+- Run setup a second time. It preserves existing values and reports what changed.
+- Compare the same task across each supported SDK, CLI, and HTTP example. Keep concepts, units, errors, and defaults consistent, and let naming and asynchronous patterns follow each language.
+- Test an upgrade with a previous client and saved configuration.
+- For a new development entry point, prove that a clean checkout can start, debug one route or worker, run a focused test, and exercise a migration without production access.

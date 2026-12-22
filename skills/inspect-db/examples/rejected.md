@@ -10,9 +10,9 @@ The Drizzle schema declares `status` as NOT NULL, so there can't be any NULL sta
 
 Why each part fails:
 
-- The full connection string with the password: credentials never appear in output; name the host or project and nothing else (seen: a connection string pasted in a prompt).
-- `SELECT * FROM orders;` pasted below: a whole table in the transcript; always `LIMIT`, and name the columns when a row is wide.
-- `declares status as NOT NULL, so there can't be`: reasoning from the ORM schema instead of the live database; the schema file is what the code expects, the live DDL is what exists, and the diff between them is the finding.
-- The `UPDATE`: a write with no `--write` and no explicit ask, and with no `SELECT` of the same rows and their count first; a mutation is followed by a second `SELECT` that proves the effect, and `it's clean now` shows no count at all.
-- No route and no environment: the reader cannot tell whether this was the dev database or production.
-- No drift reported: the live DDL and the schema line are never quoted side by side.
+- The connection string with the password: credentials never appear in output.
+- `SELECT * FROM orders;` pasted below: a whole table in the transcript, with no `LIMIT`.
+- `declares status as NOT NULL, so there can't be`: the schema file says what the code expects, not what exists. The live DDL was never read, so the drift is missed.
+- The `UPDATE`: a write with no `--write` and no explicit ask.
+- `it's clean now`: no `SELECT` of the target rows before the mutation, and none after it.
+- No environment: the reader cannot tell whether this was the dev database or production.

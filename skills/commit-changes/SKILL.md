@@ -1,7 +1,7 @@
 ---
 name: commit-changes
-description: Commit my WIP or a requested subset of current changes in separate commits by purpose, leaving existing history untouched.
-argument-hint: "[--cwd <path>]"
+description: Commit my WIP or a requested subset of current changes in separate commits by purpose, leaving existing history untouched, or regroup messy commits already on the branch (even pushed ones) into clean ones when asked to tidy, squash, or reorganize them.
+argument-hint: "[base-branch | --base <branch>] [--cwd <path>]"
 ---
 
 ## Context
@@ -16,27 +16,68 @@ Recent commit subjects (style reference): !`git log --pretty=%s -12 2>/dev/null 
 
 ## Instructions
 
-**The one rule: each commit is one purpose and holds exactly the paths you planned for it.** A great run leaves a short series a reviewer can read commit by commit: subjects in the repo's own conventional style, foundational changes first, nothing pre-staged riding into the wrong commit, no authorized work left over, and every new commit proven signed. The bar is [examples/grouped.md](examples/grouped.md); open it before grouping and check the plan against [examples/rejected.md](examples/rejected.md).
+**The one rule: each commit is one purpose and holds exactly the paths you planned for it.** Open [examples/grouped.md](examples/grouped.md) before grouping, and check the plan against [examples/rejected.md](examples/rejected.md).
 
-Commit only the work authorized by this request in this repository. Leave existing commits untouched. A commit request grants no push, PR, merge, or release permission. For commands taking user filenames, quote every path, use `--` before file arguments and set `GIT_LITERAL_PATHSPECS=1` on those commands so brackets or wildcards cannot stage a neighbor. Keep Git's own `:/` pathspec outside literal mode.
+Commit only the work this request authorizes, in this repository. A commit request grants no push, PR, merge, or release.
 
-1. `--cwd <path>` in `$ARGUMENTS` names the repository or worktree to act in: rerun the Context probes there with `git -C <path>` and run every git command there. **Capture scope before grouping or changing the index.** Record the starting revision with `start=$(git rev-parse HEAD)` and use it for the final range, never an assumed branch name. Record the staged paths (`git diff --cached --name-only --no-renames`), staged and unstaged content (`git diff --cached`, `git diff`, `git diff HEAD`) and all untracked files (`git status --short -uall`). Read new files directly.
-2. Treat a request to commit the working tree or unrestricted WIP as every eligible change in that snapshot, including independent work outside the latest task. Honor explicit paths, tasks, staged-only limits and exclusions. Leave other owners' work and concurrent edits untouched. Record included paths and content separately from exclusions and their reasons. Hold paths with uncertain ownership or inseparable edits. For whole files, hold any path where taking the working copy would discard staged work. Complete independent authorized groups and report the precise blocker.
-3. Map every included change to exactly one planned commit. Group by **purpose** using conventional commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `style:`, `test:`, `perf:`, `ci:`, `build:`, `revert:`). Pair tests with the behavior they guard. Order by dependency, starting with foundational configuration, dependency bumps, types, renames, schemas and generated definitions. Follow with core logic, wiring, UI, polish and documentation. Keep independent fixes separate. Match scope and casing to recent subjects.
-4. Recheck for concurrent edits before each write and keep them out of the plan. Choose one path for steps 5 to 7. For staged-only requests go directly to step 7. For whole files with any excluded staging, leave it staged and use step 6. If nothing is staged, go straight to step 5. Only when every staged change belongs to the whole files in the plan, record `git diff --cached --name-only --no-renames`, then run `git restore --staged :/` before staging the first group and use step 5 (seen: a fully staged tree collapsed into the first commit).
-5. With no excluded staging, stage each group by explicit paths only: `git add -- <files>` (`git add -f <file>` only for a recorded path that git ignores), confirm `git diff --cached --name-only --no-renames` equals that group's list with a failing diff on mismatch, inspect `git diff --cached`, then `git commit`. For groups too long to list safely, write each group's paths to a file in the scratchpad, one per line, and run per group `git add --pathspec-from-file=<file> && diff <(git -c core.quotePath=false diff --cached --name-only --no-renames | sort) <(sort <file>) && git commit -F <message file>`; never hold a path list in a shell variable or define a helper function, because zsh does not split an unquoted variable and an alias can shadow the function's name (seen: seven runs failed defining a helper named `c`, and `git add $G1` staged nothing). Never `git add -A` or `git add .`.
-6. With excluded staging and fully authorized files, use `git add -- <group paths>` and verify the group's paths and content with `git diff --cached --name-only --no-renames -- <group paths>` and `git diff --cached -- <group paths>`. Commit with `git commit --only -F <message file> -- <group paths>` so other staged entries stay intact. Never use a bare commit here.
-7. For staged-only work, preserve the original index and build each group's tree from HEAD in a temporary index (`GIT_INDEX_FILE`, `git read-tree HEAD`). Copy only the group's original staged entries with `git ls-files --stage -z -- <group paths>` from the real index into `git update-index -z --index-info` in the temporary index, removing staged deletions there with `git update-index --force-remove -- <deleted paths>`. Verify the temporary cached diff against the planned paths and content, commit using that index and discard it. Never restage working files or use `--only` for staged-only content.
-8. After each commit compare `git show --format= --name-only --no-renames HEAD` and its patch to the plan and reconcile the union of the groups with the entire authorized snapshot. Show `git log --oneline` of new commits and verify `git status` is clean or contains only recorded exclusions and later edits with staging preserved. Report anything left and why.
+### Process
 
-For every commit above, add `-S` unless `git config commit.gpgsign` is true. After every commit, including a plan written as commands, run `test "$(git cat-file commit HEAD | grep -c '^gpgsig')" = 1 || exit 1` before continuing. For a recorded SHA use `git cat-file commit <sha> | grep -c '^gpgsig'` and require 1 (seen: 376 of 540 runs improvised their own signing proof). A signing failure, at `git commit` or in this check, stops the run and is reported; never bypass it with `--no-gpg-sign` or `commit.gpgsign=false` (seen: one run turned signing off when the 1Password prompt failed).
+1. **Settle which ask this is.** `--cwd <path>` in `$ARGUMENTS` names the repository or worktree to act in: rerun the Context probes there with `git -C <path>` and run every git command there.
+   - Commit the current changes: the default, and the only meaning of a call from another skill. Continue without pausing for confirmation.
+   - Rewrite existing commits: only when the user explicitly asks to tidy, squash, or reorganize commits already on the branch. Follow [references/rewrite-history.md](references/rewrite-history.md) instead, which prints a plan, asks before any reset, and keeps a backup.
+
+2. **Capture the scope before changing the index.** Record `start=$(git rev-parse HEAD)`, the staged paths (`git diff --cached --name-only --no-renames`), `git diff --cached`, `git diff`, `git diff HEAD`, and `git status --short -uall`, and read new files directly.
+   - Stop when `git ls-files -u` prints anything, because staging would mark that conflict as resolved.
+   - On a branch with no commits yet, skip each comparison with HEAD, and use `git read-tree --empty` where a step unstages or starts an index from HEAD.
+
+3. **Decide what is included.** A request to commit the working tree or unrestricted WIP covers every eligible change in that snapshot, including independent work outside the latest task. Leave other owners' work and concurrent edits untouched. Hold a path whose ownership is uncertain or whose edits cannot be separated and, when committing whole files, one whose working copy would discard staged work. Commit the other groups anyway, and report what you held.
+
+4. **Map every included change to exactly one planned commit.**
+   - Assign each file to its primary purpose rather than splitting it, and pair a test with the behavior it covers.
+   - Put configuration, dependency bumps, renames, types, schemas, and generated definitions first, and documentation last.
+   - Write conventional commit messages in the repository's style (scope, casing, body wrap, sign-off).
+
+5. **Choose one staging method** for the whole run.
+
+   | Request and index | Method |
+   |---|---|
+   | Staged changes only | Temporary index |
+   | Whole files, and an excluded path is staged | Leave it staged and use Path-limited commit |
+   | Whole files, and nothing is staged | Explicit paths |
+   | Whole files, and every staged change belongs to the plan | Record `git diff --cached --name-only --no-renames`, run `git restore --staged :/`, then use Explicit paths; otherwise the first commit takes everything already staged |
+
+6. **Commit the groups in order.** For each one:
+   - Recheck for concurrent edits before each write, and keep them out of the plan.
+   - Commit by the chosen method, adding `-S` unless `git config commit.gpgsign` is true.
+   - Prove the signature before continuing: `test "$(git cat-file commit HEAD | grep -c '^gpgsig')" = 1 || exit 1`.
+   - Compare `git show --format= --name-only --no-renames HEAD` and its patch with the plan.
+
+7. **Reconcile** the commits with the whole authorized snapshot. Show `git log --oneline <start>..HEAD` and a `git status` that is clean or holds only exclusions and later edits, with their staging preserved.
+
+### Staging methods
+
+Set `GIT_LITERAL_PATHSPECS=1` on every command that takes file names, so that brackets or wildcards in a name cannot stage a neighbor. Git's own `:/` pathspec works only without it.
+
+**Explicit paths.** Run `git add -- <files>` (`git add -f <file>` only for a recorded path that git ignores), never `git add -A` or `git add .`. Compare `git diff --cached --name-only --no-renames` with the group's list, using a `diff` that exits nonzero on a mismatch, then run `git commit`. For a long group, write its paths to a scratchpad file, one per line:
+
+```bash
+GIT_LITERAL_PATHSPECS=1 git add --pathspec-from-file=<file> && diff <(git -c core.quotePath=false diff --cached --name-only --no-renames | sort) <(sort <file>) && git commit -F <message file>
+```
+
+Never hold a path list in a shell variable or define a helper function, because zsh does not split an unquoted variable and an alias can shadow the function's name.
+
+**Path-limited commit.** Run `git add -- <group paths>`, check `git diff --cached --name-only --no-renames -- <group paths>` and `git diff --cached -- <group paths>`, then run `git commit --only -F <message file> -- <group paths>`. A bare `git commit` would take the excluded staged paths too.
+
+**Temporary index.** Never restage working files or use `--only` here, because both commit working-copy content.
+
+1. Start each group's index from HEAD (`GIT_INDEX_FILE`, `git read-tree HEAD`).
+2. Copy the group's staged entries with `git ls-files --stage -z -- <group paths>` from the real index into `git update-index -z --index-info` in the temporary one. Remove staged deletions there with `git update-index --force-remove -- <deleted paths>`.
+3. Check the temporary cached diff against the plan, commit using that index, and discard it.
 
 ### Rules
 
-- Keep a single concern together regardless of its file count.
-- Assign each file to its primary category; don't split files across commits
-- Stop on an unresolved index conflict. Never stage over another contributor's work.
-- A planned command block must include each group's path comparison, commit, signature check and final reconciliation in execution order.
-- If pre-commit hooks fail, fix the failure and re-commit; never bypass with `--no-verify` (seen: `--no-verify` appeared in 10 runs despite this rule)
-- NEVER reset, rebase, modify existing commits, or force push
-- No trace of tooling in a commit message: no `Co-Authored-By` trailer naming a coding tool, no generated-by line, no session link (seen: without a global rule, the default commit flow appended a coding tool's co-author trailer to every commit).
+- Never reset, rebase, or modify an existing commit outside a requested rewrite, and never force-push without the user's explicit permission.
+- A signing failure stops the run and is reported. Never bypass it with `--no-gpg-sign` or `commit.gpgsign=false`.
+- When a pre-commit hook fails, fix the cause and commit again. Never use `--no-verify`.
+- A plan written as a command block includes each group's path comparison, commit, and signature check, then the final reconciliation.
+- Leave no trace of tooling in a commit message: no `Co-Authored-By` trailer naming a coding tool, no generated-by line, no session link.

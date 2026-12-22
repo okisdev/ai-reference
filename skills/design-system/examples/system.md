@@ -1,6 +1,6 @@
 # A merge that clears the bar (illustrative)
 
-What the user sees from a good merge: the principles two products repeated move into one shared system, each product file keeps `extends:` and only its differences, exact values replace adjectives, exemplars are chosen with a stale repository named and excluded, rules the user never stated are marked as proposals with an inferred why, and the enforceable rules come back as proposed checks. Products, repositories, and values are invented; the shape is the bar.
+The bar for a merge: every shared rule is written once with an exact value, each product file holds only its differences, and nothing the user never stated reads as the user's rule. Products, repositories, and values are invented; the shape is the bar.
 
 ````
 Merged `harbor-web` and `kiln-app` into one shared system, `loom-design:DESIGN.md`. Uncommitted in both repositories.
@@ -44,7 +44,7 @@ Governs every Loom product. Where the code breaks a rule here, the code is fixed
 - A spinner on a list or table → the 5 row skeleton.
 - A color or size not in `tokens.css` → the nearest token, or a proposal to add one.
 - `transition: all` → name the properties.
-- A gradient fill → a flat token fill. (kiln-app only, see its file)
+- A gradient fill → a flat token fill. (`kiln-app` has one exception, see its file)
 
 ## Exemplars
 - **Dropdown menu**: `harbor-web:src/ui/menu.tsx`, current (changed 3 weeks ago), tokens only, covered by `menu.test.tsx`.
@@ -55,10 +55,6 @@ Governs every Loom product. Where the code breaks a rule here, the code is fixed
 ## Platforms
 - **web**: React with `harbor-web:src/ui/`; registers map to CSS variables.
 - **SwiftUI**: `kiln-app:Sources/Kiln/Views/`; registers map to the `Loom` enum.
-
-## Checks
-- Proposed, not yet written: `no-raw-color` (stylelint, flags `#[0-9a-fA-F]{3,8}` and `rgb(` in `**/*.css` and `**/*.tsx` outside `tokens.css`) asserts the Color register.
-- Proposed, not yet written: `no-transition-all` (stylelint `declaration-property-value-disallowed-list`, `transition: all`) asserts the Motion register.
 
 `harbor-web/DESIGN.md`:
 
@@ -80,15 +76,13 @@ Pointers: one `Design system: loom-design:DESIGN.md` line added to each `AGENTS.
 Awaiting you:
 - Principle 4, `tabular-nums` and right alignment. Inferred why: proportional digits misalign columns. Both products already do it in two tables; you never said it.
 - Principle 5, outcome labels. Inferred why: a vague label hides what the click commits. 9 of 11 buttons already follow it.
+- Check `no-raw-color` for the Color register: stylelint, flags `#[0-9a-fA-F]{3,8}` and `rgb(` in `**/*.css` and `**/*.tsx` outside `tokens.css`. Not yet written.
+- Check `no-transition-all` for the Motion register: stylelint `declaration-property-value-disallowed-list`, `transition: all`. Not yet written.
 Everything else came from your two docs or your edits (harbor-web `DESIGN.md` and the 180ms change in `menu.tsx`).
 ````
 
 Why it clears the bar:
 
-- The three principles both products repeated are written once in the shared file, and each product file holds only `extends:` and what differs, so a copy can no longer drift.
-- A principle that differs in substance (motion confirming a gesture) stays in the product that needs it, never averaged into the shared file.
-- Every register states a value (180ms, 40 high, 4.5 to 1) where an adjective would have been, and token values live in the token files the system points at.
-- The two rules the user never stated are marked as proposals with an inferred why and listed under what awaits the user, so no invented taste reads as the user's.
-- Exemplars name the implementation, the reason it is current, and the repositories excluded as stale or token-bypassing, so no agent is ever handed a path again.
-- Enforceable rules come back as two proposed checks with their file and pattern, listed as not yet written.
-- The run stops at an uncommitted tree and reports each rule's source.
+- The principle that differs in substance (motion confirming a gesture) stays in the product that needs it.
+- The two rules the user never stated come from what both products already do. They are marked as proposals in the file and listed again under what awaits the user.
+- The system has no Checks section, because neither check exists yet.

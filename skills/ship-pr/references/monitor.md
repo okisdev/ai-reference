@@ -1,30 +1,129 @@
 # Monitor cycle
 
-Invoked from ship-pr step 4: one idempotent pass per loop tick. Parameterize OWNER and REPO from the Repository probe into every query and never hardcode them; re-fetch fresh state each pass and never cache the head SHA (`gh pr view <n> --json headRefOid`), since after pushing fixes the head moves, review bots re-run, and pending checks or threads clear.
+The mechanics behind ship-pr steps 3 and 4. The heartbeat, the budget, the drop rule, and the merge gate are in `SKILL.md`.
+
+- [Waiting](#waiting): the bounded watch, the poll that replaces it, and deferred jobs
+- [Each pass](#each-pass): required set, check state, stale green, reviewers, threads, merge state, merge body, drafts
+
+Put OWNER and REPO from the Repository probe into every query. Fetch fresh state on each pass, including the head SHA (`gh pr view <n> --json headRefOid`), because after a push the head moves, review bots run again, and checks and threads change.
 
 ## Waiting
 
-Mechanics for ship-pr step 3; the heartbeat, the budget, and the drop rule stay in SKILL.md.
+- **Bound every wait** below the shell tool's time limit with this wrapper, which sends SIGTERM and exits 124 when the seconds after `alarm` run out. A bare `alarm 540; exec` does not stop gh, whose Go runtime catches SIGALRM and keeps running.
 
-- **Watch.** The wait set is every rollup check and every in-flight review, including review bots; `--watch` returns when currently registered items settle, so after it returns re-read the rollup and keep watching if anything new is pending. `gh pr checks <n> --watch --interval <seconds>` is the primary wait; `gh run watch <run-id> --exit-status` is the single-run equivalent. When the rollup does not cover the wait, use the Bounded poll below.
-- **Background.** Start each bounded watch as a background command when the harness offers one (it wakes the agent when the watch exits) and spend the wait on work that does not depend on it: verify-pr on the current head, preparing the next fix batch, another PR in the batch. Block in the foreground only when nothing else can move, because a foreground watch holds the session for the whole CI run (seen: two weeks of sessions blocked about 120 hours on `gh pr checks --watch`). The heartbeat lines still go out before and after each wait.
-- **Bound every watch** below the shell tool's time limit with a wrapper that sends SIGTERM and exits 124 on expiry (`perl -e '$p=fork or exec @ARGV; $SIG{ALRM}=sub{kill TERM=>$p}; alarm 270; waitpid $p,0; exit($? & 127 ? 124 : $? >> 8)' gh pr checks <n> --watch --interval 30`); a bare `alarm 540; exec` never stops gh, whose Go runtime catches SIGALRM and keeps running (seen: a `gh run watch` outlived its 540 second alarm by 23 minutes). A watch that hits the bound with items still pending is a heartbeat tick, not a failure: emit the status line and re-enter.
-- **After a push**, wait on a condition, never a clock, until the rollup lists a run for the new head, or `--watch` returns at once on the previous head's settled checks: `perl -e '$p=fork or exec @ARGV; $SIG{ALRM}=sub{kill TERM=>$p}; alarm 120; waitpid $p,0; exit($? & 127 ? 124 : $? >> 8)' sh -c 'until [ "$(gh pr view <n> --json headRefOid,statusCheckRollup --jq "if .headRefOid == \"<sha>\" then (.statusCheckRollup | length) else 0 end")" -gt 0 ]; do sleep 5; done'`. An approval or a ready flip can queue new runs the same way, so re-read the rollup after either before treating it as settled (seen: 242 refused `sleep 30` then `gh pr view` calls, and a check that re-triggered on the review event).
-- **Heartbeat placement.** The status line appears before each wait as well as after it, since a line that appears only when a wait returns leaves the user in silence for the whole wait (seen: a user asking to look at CI nine minutes into a 540 second wait).
-- **Transient failures.** A transient API failure (EOF, 5xx) ends the watch command, not the wait: re-enter the watch, and after three consecutive command failures use the Bounded poll for the rest of that wait.
-- **Deferred jobs.** Read the current run and attempt on the reviewed head. Inspect `gh api --paginate "repos/$OWNER/$REPO/actions/runs/$run/attempts/$attempt/jobs?per_page=100" --jq '.jobs[] | [.id,.name,.status,.conclusion,.created_at,.started_at,.runner_id,.labels]'`. Match job ID and attempt to authorized scheduler records. Check the last probe, outstanding artifact, next dispatch and deadline before treating unchanged GitHub timestamps as silence. Ignore callbacks for older attempts.
-- **Liveness.** Keep a scheduled probe with current progress pending. Distinguish approval, budget, capacity, missing route and registration failure. A queued job or blank runner alone proves none of these. Report missing evidence and the next check. Do not duplicate dispatch, rerun publishing or bypass a hold. On an expired deadline, confirmed dispatch failure or exhausted watch budget, report the blocker and stop dependent actions.
-- **Quiet items.** Require unchanged timestamps across two consecutive ticks and a fresh run lookup. Exclude required checks, unresolved scheduler holds and active external probes from the drop rule. A stale heartbeat alone never authorizes a merge.
+  ```bash
+  perl -e '$p=fork or exec @ARGV; $SIG{ALRM}=sub{$t=1; kill TERM=>$p}; alarm 270; waitpid $p,0; exit($t ? 124 : $? & 127 ? 128+($? & 127) : $? >> 8)' <command>
+  ```
+
+  A wait that hits the bound with items still pending is a heartbeat tick, not a failure. Show the status line and wait again.
+- **Watch.** The usual command under the wrapper is `gh pr checks <n> --watch --interval 30`, or `gh run watch <run-id> --exit-status` for a single run. The wait set is every rollup check and every review in flight, review bots included. `--watch` returns when the items registered so far settle, so read the rollup again afterwards and keep watching if anything new is pending.
+- **Background.** Start each wait as a background command when the harness offers one, and use the time for work that does not depend on it: `verify-pr` on the current head, the next batch of fixes, another PR. Block in the foreground only when nothing else can move, because a foreground watch holds the session for the whole CI run.
+- **After a push**, wait until the rollup lists a run for the new head. Otherwise `--watch` returns at once on the previous head's settled checks. Under the wrapper with `alarm 120`:
+
+  ```bash
+  sh -c 'until [ "$(gh pr view <n> --json headRefOid,statusCheckRollup --jq "if .headRefOid == \"<sha>\" then (.statusCheckRollup | length) else 0 end")" -gt 0 ]; do sleep 5; done'
+  ```
+
+  An approval or a move out of draft can queue new runs too, so read the rollup again after either.
+- **Bounded poll.** Use it when the rollup does not cover the wait, or when the watch command itself has failed three times in a row (EOF, 5xx). A single such failure ends the command, not the wait, so start the watch again. Under the wrapper with `alarm 270`:
+
+  ```bash
+  sh -c 'until gh pr view <n> --json statusCheckRollup --jq "[.statusCheckRollup[] | select((.status // \"COMPLETED\") != \"COMPLETED\" or .state == \"PENDING\" or .state == \"EXPECTED\")] | length == 0" | grep -qx true; do sleep 30; done'
+  ```
+
+  Each time it returns, show the status line and read `gh pr view <n> --json statusCheckRollup,headRefOid,reviews`. Stop when the awaited items settle or the step 3 budget runs out.
+- **Deferred jobs.** Before calling an item quiet, find out whether a scheduler is holding it. Read the current run and attempt on the reviewed head:
+
+  ```bash
+  gh api --paginate "repos/$OWNER/$REPO/actions/runs/$run/attempts/$attempt/jobs?per_page=100" --jq '.jobs[] | [.id,.name,.status,.conclusion,.created_at,.started_at,.runner_id,.labels]'
+  ```
+
+  Match the job ID and attempt to the authorized scheduler's records, and check the last probe, the outstanding artifact, the next dispatch, and the deadline. Ignore callbacks for older attempts.
+  - A scheduled probe that shows current progress stays pending.
+  - A queued job or a blank runner alone proves nothing. Tell approval, budget, capacity, a missing route, and a registration failure apart, and report the evidence that is missing and the next check.
+  - Do not dispatch a second time, rerun publishing, or bypass a hold.
+  - On an expired deadline, a confirmed dispatch failure, or an exhausted budget, report the blocker and stop the actions that depend on it.
+- **Quiet items.** An item is quiet when its timestamps are unchanged across two consecutive ticks and a fresh lookup of the run agrees. Required checks, unresolved scheduler holds, and active external probes are never quiet, and a stale heartbeat alone never authorizes a merge.
 
 ## Each pass
 
-- **Required set.** Discover the required checks once, taking the first source that yields data: `gh pr checks <n> --required` (exit 0 all passed, 8 some pending, 1 some failed), then ruleset `required_status_checks[].context` via `gh api repos/$OWNER/$REPO/rules/branches/$BASE`, then legacy branch protection contexts; treat a 404 as not protected and a 403 as insufficient scope, both falling through rather than reading as no required checks. From the same ruleset or protection payload read `required_approving_review_count` for the approval gate. Protect required checks from the quiet rule and from red overrides. If discovery fails, keep pending CI in the wait set.
-- **Check state.** Block on `gh pr checks <n> --watch --fail-fast --interval <seconds>` to wait for the checks to settle without a fixed-cadence wakeup (`--fail-fast` returns on the first red so remediation starts before the rest settle), then read `gh pr view <n> --json statusCheckRollup` to classify, counting only the most recently started run of each check name on the head (an older CANCELLED or failed run that a later run of the same name replaced is history, not a result), normalizing both node shapes (CheckRun `.name` plus `.conclusion`, StatusContext `.context` plus `.state`) into pass (SUCCESS, NEUTRAL, SKIPPED), fail (FAILURE, ERROR, CANCELLED, TIMED_OUT, ACTION_REQUIRED), or pending (keeps looping; pending is not failure). `--watch` only blocks; the rollup is still what classifies pass versus fail. Do not trust the rollup `isRequired` field, unreliable on ruleset repos. Absence from the required set is not a skip. Before fixing a red check in the PR, check whether the failure is unrelated to the PR's diff and the same check is green on the current base; when both hold, update the branch from base and re-watch instead of patching an inherited failure into the PR. When a red run reads as flaky (a known flaky suite, an infra error unrelated to the diff), re-run it once and report both outcomes as the flake evidence; a second red is a real failure, never a second retry, unless its failure matches an open issue that already tracks that flake and touches none of the PR's files: then rerun it, add the hit to that issue, and leave the flake's fix to its own PR (seen: a tracked browser flake hit five times in one day). A review bot's check that ends TIMED_OUT or CANCELLED without posting a review on this head, or FAILURE within seconds with a log naming its own quota, billing, or subscription access, is the bot's infrastructure, not a finding (seen: a review bot failing on disabled subscription access, which the user said to skip): rerun it once, and when the rerun is refused or ends the same way, drop it like a quiet item and name it in the report. A CI job that fails within seconds with no step run and an annotation naming the account's payments or spending limit is refused by billing, not a result: at that first tick confirm the base's latest run fails the same way, run the workflow's commands locally, and ask the user once to skip it with the local results in hand, never waiting out the 15-minute window on it and never skipping it on a project memory (seen: billing-refused CI in five ships, two of which asked for the skip only at the end of a long release). A deployment status (a preview deploy's commit status) that stays pending after its deployment finished is stale, not running: read the deployment itself (`gh api repos/$OWNER/$REPO/deployments --jq '.[] | select(.sha == "<head>")'`, then its `statuses_url`, or the platform's CLI), and when that reports success count the check as pass and say so in the status line (seen: users pointing out a preview deploy that had finished while its status never updated).
-- **Stale green.** A completed rollup is evidence about the base it ran against, and age alone never makes it stale. Read the newest completion timestamp across the rollup (CheckRun `completedAt`, StatusContext `createdAt`) and the base tip at that time (`gh api -X GET "repos/$OWNER/$REPO/commits" -f sha=$BASE -f until=<timestamp> -f per_page=1 --jq '.[0].sha'`). The green is stale when the files the base changed since (`gh api "repos/$OWNER/$REPO/compare/<base tip then>...$BASE" --jq '[.files[].filename]'`) include a file the PR changes (`gh pr view <n> --json files --jq '[.files[].path]'`). Refresh a stale head (`gh pr update-branch <n>`, or merge the freshened base and push; `but pull` then restack on the GitButler path) and let the new head's checks settle before the gate re-evaluates; a green whose base moved only elsewhere stays as it is.
-- **Bounded poll.** When the rollup does not cover the wait, or after three consecutive watch failures, poll `gh pr view <n> --json statusCheckRollup,headRefOid,reviews` every 30 seconds from one loop under the step 3 SIGTERM wrapper that exits when nothing is pending (`perl -e '$p=fork or exec @ARGV; $SIG{ALRM}=sub{kill TERM=>$p}; alarm 270; waitpid $p,0; exit($? & 127 ? 124 : $? >> 8)' sh -c 'until gh pr view <n> --json statusCheckRollup --jq "[.statusCheckRollup[] | select((.status // \"COMPLETED\") != \"COMPLETED\" or .state == \"PENDING\" or .state == \"EXPECTED\")] | length == 0" | grep -qx true; do sleep 30; done'`), never as separate calls that open with `sleep`, which Claude Code refuses; emit one heartbeat line each time the loop returns naming each pending item and its age, classify each result as in Check state and Reviewer states, and end when the awaited items settle or the step 3 budget runs out.
-- **Reviewer states.** Reduce `gh pr view <n> --json reviews` to the latest state-changing review per author (APPROVED, CHANGES_REQUESTED, DISMISSED; COMMENTED never changes approval); list any gating reviewer (a human, or a ruleset-required reviewer) still in CHANGES_REQUESTED, and count distinct current APPROVED reviewers against `required_approving_review_count`. Classify bots structurally via `gh api --paginate repos/$OWNER/$REPO/pulls/<n>/reviews` `user.type == "Bot"`, never by login pattern, because a bot that re-reviews every push fills the first page.
-- **Review threads.** Run ship-pr's own reviewThreads query (owner and repo parameterized, the number passed with `-F` as a JSON Int) selecting each thread's `id`, `isResolved`, `isOutdated`, and `comments(first: 1){nodes{databaseId}}`, paginating past `first: 100` via `pageInfo.hasNextPage` and `endCursor`; this read drives both resolution (the `id` to resolve, the `databaseId` to reply) and gate condition (2). Delegate only the valid-versus-noise-versus-stale claim classification to `verify-pr-comments`.
-- **Merge state.** `gh pr view <n> --json state,mergedAt,mergeable,mergeStateStatus,isDraft`; a MERGED state means the PR merged outside the loop, so stop polling and go to cleanup, and a CLOSED state ends the loop with a report; wait on UNKNOWN; on BEHIND, if ship-pr owns the head branch, update it and re-poll (`gh pr update-branch <n>`, or rebase or merge the freshened base then push; `but pull` then restack on the GitButler path), but if the head is on a fork ship-pr cannot push to, stop watching and report the blocker rather than looping on an update that cannot happen; treat BLOCKED as not-yet-mergeable (a required approval or check still outstanding) and keep polling; and never auto-merge DIRTY, CONFLICTING, or DRAFT. When the owned-branch base update itself conflicts, resolve only the mechanical part: regenerate conflicted lockfiles and other generated files (size budgets, snapshots, codegen output) with the command that writes them instead of hand-editing (seen: a conflict in a generated `size-budgets.json`), scan for leftover conflict markers, and run the covering checks before pushing; a semantic conflict in source stays a blocker to report, not a resolution to improvise mid-loop. A base under a merge queue answers the merge command by enqueuing the PR (the command says the merge strategy is set by the merge queue), and `gh pr view` has no queue field: read `gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){isInMergeQueue mergeQueueEntry{state position}}}}' -f o=$OWNER -f r=$REPO -F n=<n>`, keep the queued PR as a pending item that names its queue state and position on each tick until MERGED, and report its removal from the queue as the blocker; a queued PR leaves the queue (`dequeuePullRequest`) before a user-passed `--admin` can merge it (seen: `gh pr view` answered `Unknown JSON field: "isInMergeQueue"`, and an admin merge of a queued PR was refused).
-- **Idempotency.** A resolved thread is skipped on the next read, so the gh state is the durable record that prevents a later tick from re-replying; resolve before the next tick.
-- **Merge body.** A squash merge whose commits carry `Assisted-by: <host>/t/<owner>/<repo>/<trace id>` trace links passes one line for the whole PR, `--body "Assisted-by: <host>/pr/<owner>/<repo>/<n>"` with the owner and repo in lowercase, because that page resolves every trace of the PR's commits; never list each commit's trace (seen: a squash body carried four trace lines where one pull request link stood for them all).
-- **Draft state.** A PR ship-pr opened with `--draft` is a hold: keep watching but never `gh pr ready` or merge it until the user marks it ready. A draft the user asked to ship that ship-pr did not open (a bot's or a contributor's) is marked ready with `gh pr ready <n>` when the loop starts, and the checks and review bots the draft state skipped join the wait set (seen: the user reminding that a draft PR they asked to ship is marked ready first).
+### Required set
+
+Discover the required checks once, from the first source that yields data:
+
+1. `gh pr checks <n> --required` (exit 0 all passed, 8 some pending, 1 some failed)
+2. the ruleset's `required_status_checks[].context`, from `gh api repos/$OWNER/$REPO/rules/branches/$BASE`
+3. the legacy branch protection contexts
+
+A 404 means the branch is not protected, and a 403 means the token lacks scope. Both fall through to the next source; neither means there are no required checks. When discovery fails, keep pending CI in the wait set. Always read `required_approving_review_count` from the ruleset or the protection payload, because `gh pr checks` does not report it. Required checks are exempt from the quiet rule and from red overrides.
+
+### Check state
+
+Wait with `gh pr checks <n> --watch --fail-fast --interval <seconds>`, which returns on the first red so that the fix can start. Then classify from `gh pr view <n> --json statusCheckRollup`:
+
+- Count only the most recently started run of each check name on the head. An older run of the same name is history.
+- Read both node shapes: CheckRun `.name` plus `.conclusion`, and StatusContext `.context` plus `.state`.
+- pass is SUCCESS, NEUTRAL, or SKIPPED. fail is FAILURE, ERROR, CANCELLED, TIMED_OUT, or ACTION_REQUIRED. Anything else is pending.
+- Ignore the rollup's `isRequired` field, which is unreliable on ruleset repositories.
+
+A red check that is not simply a defect in the PR:
+
+| Situation | How to recognize it | What to do |
+|---|---|---|
+| Inherited failure | Unrelated to the PR's diff, and the same check is green on the current base | Update the branch from the base and watch again; do not patch it in this PR. |
+| Flake | A known flaky suite, or an infrastructure error unrelated to the diff | Rerun once and report both outcomes. A second red is a real failure, unless it matches an open issue that tracks the flake and touches none of the PR's files: then rerun, add the hit to that issue, and leave the fix to its own PR. |
+| Review bot infrastructure | The bot's check is TIMED_OUT or CANCELLED with no review on this head, or is FAILURE within seconds with a log naming its own quota, billing, or subscription | Rerun once. If the rerun is refused or ends the same way, drop it like a quiet item and name it in the report. |
+| CI refused for billing | The job fails within seconds, runs no step, and has an annotation about the account's payments or spending limit | On that first tick, confirm that the base's latest run fails the same way, run the workflow's commands locally, and ask the user once to skip it, with the results. Do not wait out the window, and do not skip it on a project memory. |
+| Stale deployment status | A preview deploy's commit status is still pending after the deployment finished | Read the deployment itself (`gh api repos/$OWNER/$REPO/deployments --jq '.[] | select(.sha == "<head>")'`, then its `statuses_url`, or the platform's CLI). When it reports success, count the check as pass and say so in the status line. |
+
+### Stale green
+
+A green is evidence about the base it ran against.
+
+1. Take the newest completion time across the rollup (CheckRun `completedAt`, StatusContext `createdAt`).
+2. Find the base tip at that time: `gh api -X GET "repos/$OWNER/$REPO/commits" -f sha=$BASE -f until=<timestamp> -f per_page=1 --jq '.[0].sha'`.
+3. List what the base changed since: `gh api "repos/$OWNER/$REPO/compare/<base tip then>...$BASE" --jq '[.files[].filename]'`.
+4. Compare with the PR's files: `gh pr view <n> --json files --jq '[.files[].path]'`.
+
+When the lists share a file, the green is stale: refresh the head and let its checks settle before reading the gate again. When they do not, the green stands, whatever its age. To refresh, run `gh pr update-branch <n>`, or merge the fetched base and push; on the GitButler path, `but pull` and restack.
+
+### Reviewer states
+
+Reduce `gh pr view <n> --json reviews` to each author's latest state-changing review (APPROVED, CHANGES_REQUESTED, DISMISSED; COMMENTED never changes approval). List every gating reviewer, meaning a human or a ruleset-required reviewer, still in CHANGES_REQUESTED, and count the distinct current APPROVED reviewers against `required_approving_review_count`. Identify bots by `user.type == "Bot"` from `gh api --paginate repos/$OWNER/$REPO/pulls/<n>/reviews`, never by login. Paginate, because a bot that reviews every push fills the first page.
+
+### Review threads
+
+Run ship-pr's own reviewThreads query, with the number passed by `-F` as a JSON Int. Select each thread's `id`, `isResolved`, `isOutdated`, and `comments(first: 1){nodes{databaseId}}`, and page past `first: 100` with `pageInfo.hasNextPage` and `endCursor`. The `id` resolves a thread, the `databaseId` takes the reply, and `isResolved` answers gate condition (2). Only the question of whether a comment is valid, noise, or stale goes to `verify-pr-comments`. Resolve each thread before the next tick, because GitHub's state is the only record that keeps a later tick from replying twice.
+
+### Merge state
+
+Read `gh pr view <n> --json state,mergedAt,mergeable,mergeStateStatus,isDraft`.
+
+| State | Action |
+|---|---|
+| MERGED | The PR merged outside the loop: stop polling and go to cleanup. |
+| CLOSED | End the loop with a report. |
+| UNKNOWN | Wait; GitHub is still computing. |
+| BLOCKED | A required approval or check is outstanding: keep polling. |
+| BEHIND, head branch owned | Refresh the head as under Stale green, then poll again. |
+| BEHIND, head on a fork ship-pr cannot push to | Stop watching and report the blocker. |
+| DIRTY, CONFLICTING, DRAFT | Never merge. |
+
+**Conflicts during a refresh.** Resolve only the mechanical part. Regenerate a conflicted lockfile or other generated file (size budgets, snapshots, codegen output) with the command that writes it, scan for leftover conflict markers, and run the covering checks before pushing. A semantic conflict in source is a blocker to report.
+
+**Merge queue.** On a base with a merge queue, the merge command enqueues the PR and says that the queue sets the merge strategy. `gh pr view` has no queue field, so read:
+
+```bash
+gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){isInMergeQueue mergeQueueEntry{state position}}}}' -f o=$OWNER -f r=$REPO -F n=<n>
+```
+
+Keep the queued PR as a pending item, with its queue state and position on each tick, until it is MERGED. Report its removal from the queue as the blocker. A queued PR must leave the queue (`dequeuePullRequest`) before a user-passed `--admin` can merge it.
+
+### Merge body
+
+When a squash merge's commits carry `Assisted-by: <host>/t/<owner>/<repo>/<trace id>` trace links, pass one line for the whole PR, `--body "Assisted-by: <host>/pr/<owner>/<repo>/<n>"`, with the owner and repository in lowercase. That page resolves every trace of the PR's commits, so do not list them one by one.
+
+### Draft state
+
+- A PR ship-pr opened with `--draft` is a hold. Keep watching, and neither run `gh pr ready` nor merge until the user marks it ready.
+- A draft the user asked to ship that ship-pr did not open (a bot's or a contributor's) is marked ready with `gh pr ready <n>` when the loop starts. The checks and review bots the draft had skipped then join the wait set.

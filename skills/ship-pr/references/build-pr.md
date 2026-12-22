@@ -1,13 +1,64 @@
-# Build the PR
+# Build or reconcile the PR
 
-Invoked from ship-pr step 2 to build the PR before the monitor loop. Resume at the sub-step the entry point selected (implement, branch and commit, or PR creation); for an existing PR run the scope check below before resuming. Use the checkout detected in SKILL.md step 1. Check the target branch, commits ahead, staged and unstaged diffs, and untracked files against the requested change before moving or staging work. If excluded or concurrent work is present, use a separate clean task worktree carrying only the authorized changes and leave the original index and other owners' work intact. Stop on inseparable overlap. Pass the same scope to every delegated step.
+Read this from ship-pr step 2, and resume at the sub-step the matching row names (implement, branch and commit, or PR creation). Work in the checkout that `--cwd` or the Context names.
 
-For an existing PR, read `gh pr view <n> --json baseRefName,headRefName,headRefOid,isCrossRepository,maintainerCanModify` and compare the fetched head with the authorized work, including unpushed commits and staged, unstaged and untracked changes. A request to merge only the remote PR leaves local work alone. If requested work is missing, validate it, apply only that scope on the PR branch, run the commit and push parts of step 2 as needed and reconcile required metadata in step 3. Never open a second PR. Verify the new remote head contains each requested change before starting the monitor. Hold if the branch cannot be updated or would carry unrelated commits.
+## Check the scope first
 
-1. **Implement and validate (only when entering from a task description).** Before writing code, list the open PRs (`gh pr list --state open --json number,title,headRefName,author,files,isCrossRepository,maintainerCanModify --limit 100`) and compare their files and titles with this change, and confirm the fault still reproduces on the freshened base, because a scan run after implementing finds the duplicate only once the work is spent (seen: an agent conceding it should have run the open-PR probe before implementing). When an open PR already carries the same fix, build on it rather than beside it: the user's own PR resumes through ship-pr; another author's PR whose head ship-pr can push to (`isCrossRepository` false, or `maintainerCanModify` true) takes the fix as commits on its branch and is shipped as that PR; a replacement opens only when verify-pr says close or redirect or the head cannot take a push, and then the commit that carries the author's work credits them with a `Co-authored-by:` trailer and the superseded PR is closed with a comment pointing at the replacement (seen: the user asking why a second PR was opened instead of fixing the contributor's branch, then asking for the copy to be closed and the fix pushed onto the original). Make the requested change; this is the one task-specific step ship-pr does directly. Build it in a checkout whose branch it belongs to: the current feature branch only when the change passes `integrate-branch`'s relatedness test, otherwise a new task worktree off the freshened default base, passing `--cwd` to the steps below; never borrow another branch's worktree because it is already set up. If it originates from an issue, optionally run `verify-issue` first to confirm the work is warranted. Validate with the repo-appropriate lint, build, and test commands auto-detected from the repo (package.json scripts, a Makefile, the CI workflow), preferring the narrowest checks that cover the change, plus the CI test job's own target for each touched package (its coverage instrumentation and thresholds), because a narrow run passes what coverage timing or thresholds fail (seen: a stream test passed locally and hit its 5 second timeout under CI coverage). On a pnpm workspace, run refactor-repo's verify ladder and failure decode when refactor-repo is installed; otherwise chain typecheck, lint, the narrowest test, and build with `&&` under `set -o pipefail`. When no focused test covers the changed behavior, either add one or record the gap in the PR's test plan; silently shipping untested behavior is neither. Do not open a PR on a failing build.
+Compare the requested change with the target branch, the commits ahead, the staged and unstaged diffs, and the untracked files before moving or staging anything. When excluded or concurrent work is present, use a separate clean task worktree that carries only the authorized changes, and leave the original index and other owners' work intact. Stop when the two overlap and cannot be separated. Pass the same scope to every delegated step.
 
-2. **Branch and commit.** When the build entered here rather than at step 1, run step 1's open-PR scan and act on it the same way before branching. Run the same scan again before any follow-up PR the monitor loop opens itself (a flake fix, a CI fix, a split-out finding), because another session may have opened it meanwhile (seen: a flake fix PR duplicated one opened minutes earlier from another session). When the change lives in a task worktree or another repository, every composed skill below receives `--cwd <path>`. Plain-git path (Current branch is not gitbutler/workspace): first `git fetch origin` so the base is current (the plain-git analogue of `but pull`); if Current branch is the default base, invoke `integrate-branch` to create the feature branch off the freshened base, honoring `--base` and preserving staging and local edits, otherwise stay on the existing feature branch. Bind every remaining command and skill's `--cwd` to the absolute destination checkout from the integration handoff, which can differ from the starting tree. Before committing check `git rev-parse --show-toplevel HEAD`, `git branch --show-current` and both diff layers against that handoff. Stop on a mismatch. Then invoke `commit-changes` for the full authorized scope, including independent purposes. Use `organize-commits` when installed only for requested cleanup outside the unattended loop because it pauses for confirmation. Recheck checkout, branch and `git rev-parse HEAD` against the new verified commit, outgoing diff and CI triggers before each push, then `git push -u origin HEAD`. Never inline the stash, checkout, pop, or commit-grouping. GitButler path (Current branch is exactly gitbutler/workspace): `but pull` to sync, `but branch new <branch-name>`, `but stage <file-or-hunk> <branch>` (if a stage id is ambiguous, run `but status -j` and use the longer id or the file path), `but commit <branch> --only -m "<message>"` for each purpose, then check the outgoing diff and CI triggers before `but push <branch>`.
+**On an existing PR**, read `gh pr view <n> --json baseRefName,headRefName,headRefOid,isCrossRepository,maintainerCanModify` and compare the fetched head with the authorized work: unpushed commits and staged, unstaged, and untracked changes.
 
-3. **Changeset or changelog entry (only if the repo uses one).** Keep required PR metadata in scope. Leave release execution, tags, and publication to a separate release request. If the Changesets probe shows a `.changeset/` directory and a published package changed, follow the repo's convention: read `.changeset/config.json` and a recent `.changeset/*.md` for the package list and bump shape, then add one entry mapping each changed published package (package.json not `"private": true`, determined by the field rather than a hardcoded exemption list) to the bump level the repo conventionally uses (default the lowest, for example patch, when unsure), with a one-line summary of the user-facing change. Commit and push the changeset the same way as step 2 (plain-git vs GitButler) so it lands in the PR; never leave it uncommitted for create-pr to drop. Without a `.changeset/` directory, check CONTRIBUTING.md and AGENTS.md for a documented version bump or changelog entry and make it before PR creation; skip only when neither documents one.
+- A request to merge only the remote PR leaves local work alone.
+- When requested work is missing, validate it, apply only that scope on the PR branch, commit and push it per step 2, and reconcile required metadata per step 3. Do not open a second PR.
+- Before monitoring starts, verify that the new remote head contains each requested change.
+- Hold when the branch cannot be updated or the push would carry unrelated commits.
 
-4. **Open the PR.** Plain-git path: delegate to `create-pr`, passing `--base <branch>` as a flag, `--draft`, and `--cwd` through; if a PR already exists it prints the URL and stops, which ship-pr treats as the signal to skip creation and continue. GitButler path: do not delegate to `create-pr` (it keys off `git branch --show-current` and pushes `HEAD`, which on gitbutler/workspace is the integrated workspace commit, not the virtual branch); instead run `gh pr create --head <virtual-branch>` against the branch `but push` created, adding `--draft` when requested, and capture the number with `gh pr view <virtual-branch> --json number`. Capture the PR number for the loop. Never reimplement title or body logic.
+## Look for an existing PR
+
+Do this before writing code, before branching when the build starts at step 2, and before any follow-up PR the loop opens itself (a flake fix, a CI fix, a split-out finding), because another session may have opened one meanwhile. Confirm that the fault still reproduces on the updated base, list the open PRs, and compare their files and titles with this change:
+
+```bash
+gh pr list --state open --json number,title,headRefName,author,files,isCrossRepository,maintainerCanModify --limit 100
+```
+
+When an open PR already carries the same fix, build on it:
+
+- The user's own PR resumes through ship-pr.
+- Another author's PR whose head ship-pr can push to (`isCrossRepository` false, or `maintainerCanModify` true) takes the fix as commits on its branch and ships as that PR.
+- A replacement opens only when `verify-pr` says close or redirect, or the head cannot take a push. The commit that carries the author's work then credits them with a `Co-authored-by:` trailer, and the superseded PR is closed with a comment that points at the replacement.
+
+## Steps
+
+1. **Implement and validate**, only when starting from a task description. This is the one step ship-pr does itself.
+   - Build on the current feature branch only when the change passes `integrate-branch`'s relatedness test. Otherwise create a task worktree off the updated default base and pass `--cwd` to the steps below. Another branch's worktree is not a substitute, even when it is already set up.
+   - When the work comes from an issue, `verify-issue` can first confirm that it is warranted.
+   - Validate with the repository's own lint, build, and test commands (`package.json` scripts, a Makefile, the CI workflow), choosing the narrowest checks that cover the change. Add the CI test job's own target for each touched package, because its coverage instrumentation and thresholds can fail what a narrow run passes.
+   - On a pnpm workspace, use refactor-repo's verify ladder and failure decode when `refactor-repo` is installed. Otherwise chain typecheck, lint, the narrowest test, and build with `&&` under `set -o pipefail`.
+   - When no test covers the changed behavior, add one or record the gap in the PR's test plan.
+   - Do not open a PR on a failing build.
+
+2. **Branch and commit.** When the change lives in a task worktree or another repository, pass `--cwd <path>` to every skill below.
+
+   On a plain git checkout:
+   1. Run `git fetch origin`, so that the base is current.
+   2. On the default base, have `integrate-branch` create the feature branch off it, honoring `--base` and preserving staging and local edits. Otherwise stay on the current feature branch.
+   3. Take the absolute destination checkout from the integration handoff, which can differ from the starting tree, and use it for every later command and `--cwd`. Before committing, check `git rev-parse --show-toplevel HEAD`, `git branch --show-current`, and both diff layers against the handoff. Stop on a mismatch.
+   4. Have `commit-changes` commit the full authorized scope, including independent purposes.
+   5. Before each push, check the checkout, the branch, `git rev-parse HEAD` against the new verified commit, the outgoing diff, and the CI triggers. Then `git push -u origin HEAD`.
+
+   Leave stashing, checkouts, and commit grouping to those skills.
+
+   On `gitbutler/workspace`:
+   1. `but pull` to sync, then `but branch new <branch-name>`.
+   2. `but stage <file-or-hunk> <branch>`. When a stage id is ambiguous, run `but status -j` and use the longer id or the file path.
+   3. `but commit <branch> --only -m "<message>"` for each purpose.
+   4. Check the outgoing diff and the CI triggers, then `but push <branch>`.
+
+3. **Add the changeset or changelog entry** when the repository uses one, and commit and push it as in step 2, because `create-pr` does not pick up uncommitted files.
+   - With a `.changeset/` directory and a changed published package, read `.changeset/config.json` and a recent `.changeset/*.md` for the package list and bump shape. Add one entry that maps each changed published package to the bump level the repository usually uses, the lowest when unsure, with a one-line summary of the user-facing change. A package is published when its `package.json` lacks `"private": true`; read the field rather than keeping a list.
+   - Without one, make the version bump or changelog entry that CONTRIBUTING.md or AGENTS.md documents, and skip this step only when neither does.
+   - Release execution, tags, and publication belong to a separate release request.
+
+4. **Open the PR** and capture its number for the loop.
+   - On a plain git checkout, delegate to `create-pr`, passing `--base <branch>`, `--draft`, and `--cwd` through. When a PR already exists it prints the URL and stops; continue with that PR. The title and body are its job.
+   - On `gitbutler/workspace`, `create-pr` would push the integrated workspace commit instead of the virtual branch. Run `gh pr create --head <virtual-branch>` against the branch `but push` created, with `--draft` when requested, and read the number with `gh pr view <virtual-branch> --json number`.

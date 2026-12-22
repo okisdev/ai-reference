@@ -1,6 +1,6 @@
 # A rewrite that clears the bar (illustrative)
 
-The bar for a rewrite: every clause of the old file is kept as one rule, moved to a named home, or dropped for a stated reason, so the loss check has nothing left to find. The repository, numbers, and files are invented; the shape is the bar.
+The bar: every clause of the old file stays as one rule, moves to a named home, or is dropped for a stated reason. The repository and numbers are invented.
 
 Before, `CLAUDE.md` (excerpt):
 
@@ -16,9 +16,7 @@ Relay is a job queue and worker pool for internal services, written in TypeScrip
 ## Repository structure
 
 - `apps/api/`: the HTTP API
-- `apps/worker/`: the worker process
 - `packages/queue/`: the queue implementation
-- `packages/pool/`: the worker pool
 
 ## Rules
 
@@ -29,7 +27,7 @@ Relay is a job queue and worker pool for internal services, written in TypeScrip
 - Before changing anything under `apps/worker/src/lease/`, run `pnpm --filter worker test:integration`; it needs Docker running and takes about four minutes.
 ````
 
-Before, `apps/worker/AGENTS.md`, with its Commands section uncommitted (the committed file is the title line):
+Before, `apps/worker/AGENTS.md`, with its Commands section uncommitted:
 
 ````md
 # worker
@@ -39,7 +37,7 @@ Before, `apps/worker/AGENTS.md`, with its Commands section uncommitted (the comm
 - `pnpm --filter worker dev`: run the worker against local Redis.
 ````
 
-After, `AGENTS.md` (excerpt; the file also ends with the standard's `Editing docs` section, copied verbatim):
+After, `AGENTS.md` (the standard's `Editing docs` section follows, copied verbatim):
 
 ````md
 # relay
@@ -52,15 +50,15 @@ Job queue and worker pool for internal services; the README carries the rest.
 
 ## Rules
 
-- `architecture.test.ts` asserts that `packages/pool/src` is imported only inside `packages/pool`; when this file and the test disagree, the test wins.
 - Keep the retry budget per job, because a global budget lets one failing job starve every other job.
+- `architecture.test.ts` asserts that `packages/pool/src` is imported only inside `packages/pool`; when this file and the test disagree, the test wins.
 
 ## Where things live
 
 - `apps/worker/AGENTS.md` carries the worker's rules.
 ````
 
-After, `apps/worker/AGENTS.md`, rewritten on top of the user's line:
+After, `apps/worker/AGENTS.md`:
 
 ````md
 # worker
@@ -84,11 +82,3 @@ Weighed: `pnpm test` gating every commit (prevents a broken lease renewal shippi
 Dropped: the scaffold preamble (placeholder); the project overview (README carries it); the repository structure list (inventory, ls gives it); the March incident and release 2.4.1 (#212 and git carry it); "write clean, maintainable code" (generic advice); the weeks of debate behind the retry budget (#198 carries it).
 Loss check in a fresh subagent: no obligation of the old file is missing from the new files or their destinations. measure.py --strict: clean; that is the command to wire into CI.
 ````
-
-Why it clears the bar:
-
-- Each of the five old rules is accounted for: three stay (one as a pointer to the test that enforces it), one moves down to the package it applies to, and one goes as generic advice. The preamble, overview, structure list, and incident story go with a reason each.
-- Every kept rule is one bullet with at most one because-clause, and the incident story, the dates, and the issue numbers are gone.
-- Each gating command stays with its measured cost against the failure it prevents, and the expensive one is scoped to the changes that can break what it tests.
-- The dirty file is rewritten on top of the working copy, its pending diff is named, and the user's line survives.
-- `CLAUDE.md` is retired rather than left as a stub, the placeholder preamble goes with it, and the report ends with the loss check and the `--strict` run.

@@ -1,6 +1,6 @@
 # A deviation report that clears the bar (illustrative)
 
-The bar for a mirror: each reference contributes one named pattern class as a take and a not-take, every adopted pattern is attributed, the implementation stands on this repository's own primitives with nothing in the diff traceable to a reference's skin, and each deviation is argued from this repository's idiom. The references and the repository are invented; the shape is the bar.
+The bar for a mirror: each reference contributes one named pattern class as a take and a not-take, built from this repository's own primitives, and each deviation is argued from this repository's idiom. The references and the repository are invented.
 
 ---
 

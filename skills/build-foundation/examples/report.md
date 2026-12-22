@@ -1,6 +1,6 @@
 # Report that cleared the bar
 
-Why this is the bar: it extends the mechanisms the repository already had instead of adding new ones, every pillar has evidence, every fix names the failure planted to prove it, and the runtime plane that was not measured stays `partial` with the command that measures it instead of a guess.
+Why this is the bar: it extends the repository's own mechanisms, every fix names the planted failure that proved it, and what was not measured stays `partial` with the command that measures it.
 
 ---
 

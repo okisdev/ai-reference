@@ -1,6 +1,6 @@
 # Digest (a week in an org)
 
-The bar for a digest: the heading prints the absolute window with its offset, the answer comes first and says what was produced before it counts anything, the counts table holds numbers only and each one was computed from deduplicated records, themes are clustered by what the records share with their latest links, what is still open follows, and the coverage list says what was probed, which caps were met, where an aggregate disagrees, and what could not be reached. Condensed from a real run: three of nine theme lines are shown, and private repositories and projects are left out. The report's language follows the user; this structure and density do not change.
+The bar for a digest: it says what was produced before it counts anything, and the coverage list lets the reader check every number. Condensed from a real run: three of nine theme lines are shown, and private repositories and projects are left out.
 
 ---
 
@@ -38,10 +38,10 @@ Last week in the acme org you moved generative UI into its own package and gave 
 - Unpushed: 0. Five local branches hold 28 commits, all in merged PRs; 3 files carry uncommitted changes across 3 clones as of now.
 
 **Coverage**
-- Window: GitHub, Vercel activity, and git log all use 2026-10-05T00:00:00+08:00 to 2026-10-11T23:59:59+08:00 (10-04T16:00:00Z to 10-11T15:59:59Z). Claude sessions by file mtime from the window start (2 were touched after it), Codex by first line timestamp, Grok by mtime.
-- Caps: the searches returned 171, 165, and 108 records against the 1000 maximum; review and comment searches took 2 and 4 pages and never reached the inner 100; Vercel activity paged 42 times to a null cursor; one empty repository answered HTTP 409 and was skipped.
-- Aggregates: reviewed PRs 175 against 172, exactly the 3 PRs with comment-only reviews, which the aggregate leaves out; commits 165 against 153, PRs opened 171 against 167, and issues 108 against 107 stay unexplained and were not chased.
-- Skipped: Actions runs, releases (no author field; at least 85 in the window, 2 sampled were bot releases), Vercel deployments, logs, and alerts (a person digest takes only non-deployment events), the org member list.
-- Not reachable: whether the 75 PRs without a session link came from Codex, Grok, or by hand, since only Claude sessions carry PR links; private repository work inside the aggregates; the uncommitted state of 24 task worktrees.
+- Window: GitHub, Vercel activity, and git log all use 2026-10-05T00:00:00+08:00 to 2026-10-11T23:59:59+08:00. Agent sessions are placed by their record timestamps.
+- Caps: the searches returned 171, 165, and 108 records against the 1000 maximum; review and comment searches never reached the inner 100; Vercel activity paged to a null cursor; one empty repository answered HTTP 409 and was skipped.
+- Aggregates: reviewed PRs 175 against 172, exactly the 3 PRs with comment-only reviews, which the aggregate leaves out; commits 165 against 153, PRs opened 171 against 167, and issues 108 against 107 stay unexplained.
+- Skipped: Actions runs, releases (no author field), and Vercel deployments, logs, and alerts (a person digest takes only non-deployment events).
+- Not reachable: whether the 75 PRs without a session link came from Codex, Grok, or by hand, since only Claude sessions carry PR links; the uncommitted state of 24 task worktrees.
 - Mapping: GitHub org acme to Vercel team acme (30 of 40 projects link to it) to 13 local clones.
 ````

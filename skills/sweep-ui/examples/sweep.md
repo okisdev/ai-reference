@@ -1,10 +1,10 @@
 # A sweep that clears the bar
 
-The bar: every surface the code can present was measured on real data, fixed through shared components until a fresh pass came back clean, and the report shows the counts before and after, what was opened, and the one question left for the user.
+The bar: every surface the code can present was measured on real data or marked as judged from code, the fixes went through shared components until a fresh pass came back clean, and the report shows the counts before and after, what was opened, and the one question left for the user.
 
 > Scope: the web console. System: `apps/console/DESIGN.md` (extends `skill:personal-web-design`); UI module `src/ui` exports `Card`, `List`, `ListItem`, `Table`, `KeyValue`, `Segmented`, `Notice`, `Toast`.
 >
-> Inventory: 14 routes, 31 tabs, 9 drawers, 12 dialogs, 1 command palette, 40 empty, loading or error branches; 2 pages only a charger or a guard source unlocks, opened in the home that has them. Size: 106 surfaces by 2 viewports, about 90 minutes.
+> Inventory: 14 routes, 31 tabs, 9 drawers, 12 dialogs, 1 command palette, 39 empty, loading or error branches; among them, 2 pages only a charger or a guard source unlocks, opened in the home that has them. Size: 106 surfaces by 2 viewports, about 90 minutes.
 >
 > **Component fixes** (one change, every surface follows)
 >
@@ -31,7 +31,7 @@ The bar: every surface the code can present was measured on real data, fixed thr
 >
 > | Surface | How to reach it | Finding | Fix |
 > | --- | --- | --- | --- |
-> | Home card (`Homes.tsx:290`) | Homes | layout-shift 57 px when the update status arrives; says-nothing "No timezone set" | outcome as a toast at the moment it happens, version in place; timezone only in the edit form |
+> | Home card (`Homes.tsx:290`) | Homes | layout-shift 57 px when the update status arrives; says-nothing "Not set" under Timezone | outcome as a toast at the moment it happens, version in place; timezone only in the edit form |
 > | Incident row (`Incidents.tsx:108`) | Logs, Incidents | internal-id in the meta line; repeated-in-row "Source error" | the detail as the meta line, the subject only when it is a name |
 > | Proxy groups (`Groups.tsx:60`) | Proxy, Groups | disclosure-wall, 30 of 34 groups opened one at a time; uncounted-list; the same three hop path on 17 rows | each row shows its exit and the one group it follows; the count and its split in the toolbar with a search and one open all; actions to review every group's members 30 to 1 |
 >
@@ -42,7 +42,7 @@ The bar: every surface the code can present was measured on real data, fixed thr
 > Question for you: the per member speed test now lives only in the hover hint, and the group test runs every member. May I drop the per member test, or keep it?
 
 Why it clears the bar:
-- Every surface the code presents was counted and measured, including the ones behind a source only one home has.
-- Findings come from measurements and named questions, each with the fix, grouped so one shared change closes many.
-- It looped until the audit was clean and names the one finding it accepted and why.
-- The only question is about a capability, asked once at the end, with the capability kept meanwhile.
+- Every surface the code presents is accounted for, including the pages behind a source only one home has: 98 measured, 8 judged from code and marked so.
+- Each finding comes from a measurement or a named question and carries its fix, grouped so that one shared change closes many.
+- It looped until the audit was clean, and names the one finding it accepted and why.
+- The only question is about a capability, asked once at the end, with the capability kept until the answer.

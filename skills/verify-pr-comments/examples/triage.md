@@ -1,6 +1,6 @@
 # Triage of a bot and human review (illustrative)
 
-The bar for a comment triage: the head and its commit date are stated, staleness is read from the signal each comment type carries (an issue comment a bot edits in place is judged by `updated_at`, not by when it was first posted), every Confirmed or Refuted verdict is pinned to the code at the head or to a probe, and the actions come out ordered by what blocks. The PR, bots, and numbers are invented; the shape is what matters.
+This is the bar because every verdict is pinned to the code at the head or to a probe, and the actions come out ordered by what blocks. The PR, bots, and numbers are invented.
 
 ---
 
@@ -27,8 +27,7 @@ The bar for a comment triage: the head and its commit date are stated, staleness
 
 **Rejected / deferred**
 - #3 Refuted: `viewportRef.current` logged at effect entry over 3 mounts on the head was an `HTMLDivElement` each time, and `thread-view.tsx:52` returns early on null anyway.
-- #4 Out-of-scope: valid, but the abort path test needs an end to end harness the repo does not have; it deserves its own review.
-- #5 Resolved by the author; not re-verified.
+- #4 Out-of-scope: valid, but the abort path test needs an end to end harness the repo does not have.
 
 **Recommended actions**
 1. `thread-view.tsx:71`: change the dependency to `messages.length` (#1).

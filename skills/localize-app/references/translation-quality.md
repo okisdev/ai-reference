@@ -1,7 +1,0 @@
-# Review the words in use
-
-- Set a small glossary from the product's existing decisions. For each ambiguous concept record meaning, screen, audience, approved regional form and exclusions. Reconcile different labels for the same action across the picker, settings, notification and help. Keep different meanings independent.
-- Write for the intended region, platform and formality. Do not infer region from script alone. A script converter supplies a draft. Review vocabulary, punctuation, spacing around interpolated values and sentence order in context. For example a project in mainland and Taiwan interfaces may read `项目` and `專案` respectively. Verify the product's vocabulary before adopting either.
-- Give translators a screenshot or description, placeholder meanings, realistic examples, size constraints, forbidden changes and instructions for rich text. Separate approved names and code from untranslated copy. Treat identical source and target values as candidates for review.
-- Read an entire task in one language including mistakes and recovery. Check destructive verbs, negation, permission scope, numbers, time limits and consequences against the original. Reject a fluent translation that changes the action. Flag unreviewed wording honestly.
-- Keep source revisions associated with translation review, even under stable keys. Reconcile imports for obsolete entries, stale translations, changed arguments and dropped markup. Prevent unfinished locales from appearing as supported. Preserve the last compatible approved release for rollback.

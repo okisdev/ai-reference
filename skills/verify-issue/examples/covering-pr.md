@@ -1,6 +1,6 @@
 # A covering PR that does not cover (illustrative)
 
-The bar for an issue that has a PR saying it fixes it: the PR counts as covering only after the issue's own repro ran on its head, the report says whether the head removes the cause or masks the symptom, and the issue's own theory of the cause is tested like any other claim. The issue, PR, and numbers are invented; the shape is what matters.
+This is the bar because the issue's own repro ran on the head of the PR that claims the fix, and the issue's theory of the cause was tested like any other claim. The issue, PR, and numbers are invented.
 
 ---
 
@@ -22,4 +22,4 @@ The bar for an issue that has a PR saying it fixes it: the PR counts as covering
 
 **Extra findings**: `countAttachments()` returns `order.length` (`attachments.ts:64`), so it counts the removed attachment too. Read only, not run.
 
-**Possible fix directions**: delete the id from `order` in `removeAttachment` (`attachments.ts:46`), then drop the filter in `useAttachments`, and have PR #2061's test call the store directly. Do not run `/verify-pr` on #2061 as the covering PR; it stays under Prior art until its head passes the repro.
+**Possible fix directions**: delete the id from `order` in `removeAttachment` (`attachments.ts:46`), then drop the filter in `useAttachments`, and have PR #2061's test call the store directly.

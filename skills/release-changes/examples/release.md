@@ -1,6 +1,6 @@
 # A release with one pending channel (illustrative)
 
-This report accounts for both named fixes and catches a stale plugin after a successful workflow.
+This report accounts for both named changes and catches a stale plugin after a successful workflow.
 
 > Release share links and offline sync. You can commit and push those changes in both repositories, publish the library, deploy the API and merge the app PR to publish the plugin. Update the test machine and run the sync test there.
 
@@ -32,6 +32,6 @@ Update the test machine only after the catalog check passes.
 3. API 2.9.0 at deployment `f41a` reports `2c8a5d4`. Share creation and offline replay passed with no new errors in one minute of logs.
 4. Merge `6b13f0e` matched the verified app tree. The publish workflow passed, but the catalog still resolves to 2.7.0. Its download lacks the parser fix, share links and offline sync. The test machine update and sync test remain blocked.
 
-Rechecking the manifests and workflows against live downloads found no other pending product changes. The recovery points above remain available. No duplicate publish attempted.
+Rechecking the manifests and workflows against live downloads found no other pending product changes. The recovery points above remain available. No duplicate publish was attempted.
 
 Elapsed time was 30 minutes. Review and fixes took 5, verification 8, final checks 3, library build and publish 2 each, migration 1, API build and deployment 2 each, merge 1, plugin build 1 and publication checks 3. Verification took the longest.

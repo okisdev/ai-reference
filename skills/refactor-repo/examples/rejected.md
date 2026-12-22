@@ -2,11 +2,13 @@
 
 This report claims savings without trying the next change and hides a failure.
 
-> Deleted 400 lines. Adding a transport should be easy now. I added a plugin registry and a dependency, kept the old export as a precaution and wired the sample transport into the build. I skipped the failing retry test. `pnpm typecheck | tail -20` looked fine. Committed.
+> Deleted 400 lines. Adding a transport should be easy now. I added a plugin registry and a dependency, kept the old export as a precaution, deleted the v1 reader since search found no imports and wired the sample transport into the build. I skipped the failing retry test. `pnpm typecheck | tail -20` looked fine. Committed.
 
-- A line count gives no evidence about the next transport. Compare the same trial across policy, adapters, consumers and tests, including work moved to registration.
-- The registry has no demonstrated caller. The dependency bypasses existing helpers and violates the dependency rule.
-- The export decision lacks release and usage evidence. No sweep or executable safety proof accounts for the deletions.
-- The sample transport ships a throwaway experiment. Keep trials isolated and leave the tree uncommitted.
-- Skipping a failing test hides a regression. The pipeline loses the typecheck status without `set -o pipefail` and the remaining verification rungs are missing.
-- The report omits the scope, precedent, reuse decisions and documentation impact.
+- `Deleted 400 lines. Adding a transport should be easy now`: a line count gives no evidence about the next transport. Only the same trial before and after does, including work moved to registration.
+- `added a plugin registry and a dependency`: the registry has no present caller, and the pass adds no dependencies.
+- `kept the old export as a precaution`: the decision rests on no release or usage evidence.
+- `deleted the v1 reader since search found no imports`: a reader can ship inside an app or serve stored data that no import shows, and rollback can still need it.
+- `wired the sample transport into the build`: the trial ships as part of the product.
+- `skipped the failing retry test`: a skipped failure hides a regression.
+- `pnpm typecheck | tail -20` looked fine: the pipe drops the typecheck status without `set -o pipefail`, and the other rungs never ran.
+- `Committed`: the tree stays uncommitted for the user to inspect.

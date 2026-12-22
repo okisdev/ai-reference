@@ -6,21 +6,30 @@ argument-hint: "[products] [user task or decision]"
 
 ## Instructions
 
-**The one rule: compare the same user outcome and limit each verdict to what the evidence supports.** Give the reader a decision they can trace to a task, reproduce under stated conditions, and revise when a specific test changes the evidence. Open [examples/comparison.md](examples/comparison.md) before reporting and check the draft against [examples/rejected.md](examples/rejected.md).
+**The one rule: compare the same user outcome and limit each verdict to what the evidence supports.** A great comparison gives the reader a decision that a named test could reverse. Before reporting, open [examples/comparison.md](examples/comparison.md), and check the draft against [examples/rejected.md](examples/rejected.md).
 
 ### Process
 
-1. Identify the decision, audience and alternatives from `$ARGUMENTS` or the conversation. Include our current experience as the baseline when relevant. Explain why each adjacent product serves the same need. For a survey or adaptation of a particular design, interaction or API pattern, suggest `mirror-reference` when installed.
-2. Size the work by products, tasks and trials. For work over a few minutes, give the scope and time estimate before research, run `date` at each step and report any step exceeding twice its estimate. Mark skipped steps with `skip: <reason>`.
-3. Define each task before inspecting features. Specify the user's starting state, constraints, successful result, failure and recovery path, and what difference would change the decision. Weight frequent or costly outcomes ahead of feature counts.
-4. Check current primary evidence for each product, including ours. Cite the relevant manual, plan limits and release notes by link, version and date or supplied evidence ID. Where source is accessible, trace the shipped revision through entry points, flags, permissions and tests. Cite paths and lines. Keep documented claims, code paths and observed behavior separate.
-5. Seek independent reports of the same task, including contrary experiences. Trace reposts to their origin, separate sponsored material, and group by version, tier and context. Use recurring complaints to choose checks. Report sampling limits and avoid inferring prevalence from votes or anecdotes.
-6. Walk the same task from defaults with equivalent permissions, plans, inputs and settings wherever authorized. Record steps, errors, workarounds and final output. Try unaided first, then check help, search and alternate entry points. Classify success after a hint as a discoverability issue. Require positive evidence of a scoped limitation for a gap. Mark inaccessible trials blocked and inconclusive searches unknown.
-7. Benchmark only equivalent successful outputs. Match hardware, software environment, network, workload and cache state. Set timing boundaries and units in advance, separate cold and warm runs, alternate order and repeat. Show sample size, median, spread and failures alongside output quality. Keep unmatched observations separate, with the confounders and a fair retest. Withhold rankings and ratios where conditions differ.
-8. Report the decision first, then compare each task across products with evidence, limitations and confidence per finding. Explain conflicts, state what remains unverified and name the evidence that could reverse the call.
-9. Recommend what to adopt and skip for our audience, what is missing on each side, where we can exceed alternatives and what to test next. Tie each choice to an observed cost or benefit. Separate existing advantages from hypotheses and give the next test a measurable decision threshold.
+1. **Identify the decision**, the audience, and the alternatives from `$ARGUMENTS` or the conversation, with our current product as the baseline. To survey or adapt one design, interaction, or API pattern, suggest `mirror-reference` when installed.
+2. **Size the work.** For more than a few minutes, give the scope and a time estimate before research, run `date` at each step, and report any step that exceeds twice its estimate. Mark a skipped step with `skip: <reason>`.
+3. **Define each task before inspecting features**: the starting state, the successful result, recovery from failure, and the difference that would change the decision. Weight frequent or costly outcomes ahead of feature counts.
+4. **Collect evidence** for each product, including ours, and keep documented claims, code paths, and observed behavior separate.
+   - Cite manuals, plan limits, and release notes by link, version, and date, or by the evidence ID you were given. Cite source by path and line at the shipped revision, with the flags and permissions that gate the feature.
+   - Trace reposts to their origin and set sponsored material apart. Complaints help choose what to check, and never show how common a problem is.
+5. **Walk the same task** in each product from its defaults, with equivalent plans, permissions, inputs, and settings. Try it unaided first, then check help, search, and alternate entry points. Classify what happened:
+
+   | What the trial showed | Report it as |
+   |---|---|
+   | The task succeeded only after a hint | A discoverability issue |
+   | Positive evidence of a limit, with its scope | A gap |
+   | The trial could not be accessed | Blocked |
+   | The search was inconclusive | Unknown |
+
+6. **Benchmark only equivalent successful outputs**, with hardware, software, network, workload, and cache state matched, cold and warm runs kept apart, and repeated runs in alternating order. Check that each output is complete before comparing its time. Show sample size, median, spread, and failures. Where conditions differ, withhold rankings and ratios, and give the confounders and a fair retest instead.
+7. **Report the decision first**, then each task across products, with the evidence and confidence for each finding and what could reverse the call.
+8. **Recommend** what to adopt, what to skip, and where we can exceed the alternatives, each tied to an observed cost or benefit. Give the next test a measurable threshold that decides what to do.
 
 ### Rules
 
-- Keep research read only. Use public or authorized evidence and synthetic inputs in nonpersistent trials. Stop at access, payment or mutation boundaries and report what they prevent.
-- Take lessons about user outcomes without copying layouts, controls, wording, assets, code or logic. Leave implementation to a separate explicit request.
+- Keep research read-only. Use public or authorized evidence, and synthetic inputs in trials that leave nothing behind. Stop at an access, payment, or mutation boundary and report what it prevents.
+- Take lessons about user outcomes, never layouts, controls, wording, assets, code, or logic. Implementation waits for a separate explicit request.

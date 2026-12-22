@@ -12,9 +12,9 @@ Done, merged #322.
 
 Why each part fails:
 
-- `in the main checkout`: work in a task worktree on the PR's head, because the primary checkout carries the user's own state; confirm `git rev-parse HEAD` equals `headRefOid` first.
-- `renamed the helpers ... reformatted the config loader`: the trim covers the PR's own diff only; unrelated files widen a contributor's change into one nobody asked to review.
-- `Squashed ... force-pushed`: never force-push or rewrite the contributor's commits; add commits on top.
-- `Opened a new PR #322 ... closed #318`: the head was pushable and the approach held, so amend; a duplicate PR throws away the contributor's work and their thread.
-- `Done, merged` with no stop: nothing is pushed before the user has seen the change or said ship, and the report was never given.
+- `in the main checkout`: it holds the user's own state. Work in a task worktree on the PR's head.
+- `renamed the helpers ... reformatted the config loader`: the trim covers the PR's own diff only.
+- `Squashed ... force-pushed`: the contributor's commits are never rewritten. Add commits on top.
+- `Opened a new PR #322 ... closed #318`: the head was pushable and the approach held, so the run should have amended.
 - `with the same change`: the new PR carries no `Co-authored-by:` trailer and no original commits, so the contributor is no longer credited.
+- `Done, merged`: the user neither saw the change nor said to ship.

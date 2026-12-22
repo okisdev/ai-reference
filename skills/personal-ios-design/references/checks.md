@@ -1,6 +1,6 @@
 # Personal design taste: checks
 
-Rules of taste.md and the platform file a match on code can enforce. A product that builds one lists it under its `DESIGN.md` Checks; until then a review runs the pattern by hand.
+Rules a match on code can enforce. A product that builds one as a check lists it under Checks in its `DESIGN.md`.
 
 | Where | Pattern | Rule |
 | --- | --- | --- |

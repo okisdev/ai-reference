@@ -1,6 +1,6 @@
 # A run that gets stopped by the user (illustrative)
 
-Each line below is a failure ship-pr has shown in real runs. Compare your run against it.
+Compare your run against this one.
 
 ````
 Opened #418. Waiting for CI...
@@ -14,10 +14,10 @@ gh pr merge exited 1: failed to delete local branch. The merge failed.
 
 Why each line fails:
 
-- `Waiting for CI...` then silence: every tick names each pending item, its age, and whether it is alive (seen: users asking to check CI after 5 to 30 silent minutes).
-- `Still pending.`: an item that is pending but no longer moving is different from one still running; say which.
-- Two pushes in a row: each push cancels and restarts every run and review on the head; commit locally and push once the head settles.
-- `bots are optional, so skipping it`: a pending review bot is not skippable because it is a bot (seen: merges that went in while a review bot was still running).
-- `they finished yesterday`: age alone settles nothing; check whether the commits that landed on the base since then touch the PR's files, and when they do, refresh the head and wait for the fresh run (seen: an old green let a logically conflicting merge land red on the default branch).
-- `Merging with --admin` when the user never passed it: `--admin` is the user's call for this request, and on another author's PR it comes only after the approval path, for what an approval cannot clear (seen: `--admin` merged another author's PR past its review requirement when nobody had asked for it).
-- `The merge failed.`: `--delete-branch` can fail after the merge succeeded; confirm the outcome from `gh pr view <n> --json state,mergedAt`.
+- `Waiting for CI...`, then silence: the user cannot tell a slow check from a stuck run. Every tick names each pending item, its age, and whether it is still moving.
+- `Still pending.`: it does not say which item, or whether that item is still moving.
+- Two pushes in a row: each push cancels and restarts every run and review on the head. Commit locally and push once the head settles.
+- `bots are optional, so skipping it`: a pending review bot counts like any other check.
+- `they finished yesterday`: age settles nothing either way. What matters is whether commits that reached the base since then touch the PR's files; if they do, refresh the head and wait for the fresh run.
+- `Merging with --admin`: the user never passed it. On another author's PR it also comes only after the approval path, for what an approval cannot clear.
+- `The merge failed.`: `--delete-branch` can fail after the merge succeeded. Confirm from `gh pr view <n> --json state,mergedAt`.

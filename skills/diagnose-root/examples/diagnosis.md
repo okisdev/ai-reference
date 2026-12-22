@@ -1,6 +1,6 @@
 # Diagnosis (a failing test)
 
-The bar for a diagnosis: the symptom as observed twice from a clean state with the command that shows it, the origin as file and line rather than the place the failure surfaced, the mechanism in one sentence, the evidence between them, the surface patch rejected with its reason, and an explicit stop when the ask was a question. The project is a scratch one and every command below was run; the report's language follows the user, and this structure and density do not change.
+The bar for a diagnosis: the symptom as observed twice from a clean state with the command that shows it, the origin as file and line rather than the place the failure surfaced, the mechanism in one sentence, the surface patch rejected with its reason, and an explicit stop when the ask was a question. Every command below was run in a scratch project. The report's language follows the user, and this structure and density do not change.
 
 ---
 
@@ -10,7 +10,7 @@ The bar for a diagnosis: the symptom as observed twice from a clean state with t
 
 **Mechanism.** Every cart shares one coupon list, so a coupon applied to one cart stays applied to every cart created later in the same process.
 
-**Why it surfaced here.** The first test applies 10% to a cart of 100 and passes with 90; the second test builds a fresh cart with no coupon and still totals 90, because the list already holds `0.1`. Outside the tests the effect is the same: the list is created once per module load, so every cart in a process shares it.
+**Why it surfaced here.** The first test applies 10% to a cart of 100 and passes with 90; the second test builds a fresh cart with no coupon and still totals 90, because the list already holds `0.1`.
 
 **Surface patch rejected.** Clearing `coupons` in a `beforeEach`, or changing the expected value to match, would turn the suite green and leave carts sharing coupons everywhere else; this test is the only thing that exposes the leak.
 

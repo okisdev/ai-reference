@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Usage: python3 scripts/test-memory-scripts.py. Contract test for the memory scripts check.py, resolve.py, and audit.py."""
+import datetime as dt
 import importlib.util
 import json
 import os
@@ -51,6 +52,7 @@ def build_bad(directory):
         "- [No frontmatter](nofm.md) — OPEN no frontmatter",
         "- [Bad type](badtype.md) — OPEN bad type",
         "- [Top type](toptype.md) — OPEN top level type",
+        "- [Finished](good.md) — SHIPPED the relay",
         "Some prose that is not an index bullet",
         "",
     ]))
@@ -60,19 +62,13 @@ def build_bad(directory):
     write(directory, "nofm.md", "No frontmatter here.\n")
     write(directory, "badtype.md", FM.format(name="badtype", type="note", body="Short."))
     write(directory, "toptype.md", "---\nname: toptype\ndescription: \"x\"\ntype: project\n---\n\nShort.\n")
-    write(directory, "ARCHIVE.md", "\n".join([
-        "# Archive",
-        "- [Old](old.md) — CLOSED " + "w" * 120,
-        "- [Gone](gone.md) — CLOSED archived link to a missing file",
-        "Archive prose that is not an index bullet",
-        "",
-    ]))
+    write(directory, "ARCHIVE.md", "# Archive\n- [Old](old.md) — CLOSED " + "w" * 120 + "\n")
     write(directory, "old.md", FM.format(name="old", type="project", body="o" * 5000))
 
 
 def build_good(directory):
     directory.mkdir()
-    write(directory, "MEMORY.md", "- [Good](good.md) — " + HOOK_80 + "\n- [Other](other.md) — SHIPPED other\n")
+    write(directory, "MEMORY.md", "- [Good](good.md) — " + HOOK_80 + "\n- [Other](other.md) — OPEN other\n")
     write(directory, "good.md", FM.format(name="good", type="project", body="A fact."))
     write(directory, "other.md", FM.format(name="other", type="reference", body="Another fact."))
 
@@ -101,19 +97,16 @@ with tempfile.TemporaryDirectory() as temporary:
         data = {}
         failures.append("check --json prints JSON: " + result.stdout[:200] + result.stderr[:200])
     found = {(item.get("file"), item.get("rule")) for item in data.get("violations", [])}
-    for pair in [("MEMORY.md", "hook-length"), ("MEMORY.md", "orphan-line"), ("MEMORY.md", "index-prose"), ("big.md", "topic-size"), ("nofm.md", "frontmatter"), ("badtype.md", "frontmatter"), ("toptype.md", "frontmatter")]:
+    for pair in [("MEMORY.md", "hook-length"), ("MEMORY.md", "finished-status"), ("MEMORY.md", "orphan-line"), ("MEMORY.md", "index-prose"), ("ARCHIVE.md", "archive-file"), ("big.md", "topic-size"), ("old.md", "topic-size"), ("nofm.md", "frontmatter"), ("badtype.md", "frontmatter"), ("toptype.md", "frontmatter")]:
         expect(pair in found, "violation {} reported".format(pair))
-    for pair in [("ARCHIVE.md", "index-prose"), ("ARCHIVE.md", "orphan-line")]:
-        expect(pair in found, "violation {} reported".format(pair))
-    for pair in [("ARCHIVE.md", "hook-length"), ("ARCHIVE.md", "frontmatter"), ("ARCHIVE.md", "topic-size"), ("ARCHIVE.md", "index-budget")]:
-        expect(pair not in found, "no {} violation: ARCHIVE.md is checked as an archive index".format(pair))
-    for clean in ["good.md", "long-hook.md", "old.md"]:
+    expect({rule for name, rule in found if name == "ARCHIVE.md"} == {"archive-file"}, "ARCHIVE.md is reported once, not checked as an index or a topic")
+    for clean in ["good.md", "long-hook.md"]:
         expect(not any(item.get("file") == clean for item in data.get("violations", [])), clean + " has no violation")
     hook_lines = [item for item in data.get("violations", []) if item.get("rule") == "hook-length"]
     expect(len(hook_lines) == 1, "exactly one hook-length violation (80 characters passes, 81 fails), got {}".format(len(hook_lines)))
     expect(len([item for item in data.get("violations", []) if item.get("file") == "nofm.md"]) == 1, "a file without frontmatter yields exactly one violation")
     expect(data.get("limits") == {"hook_chars": 80, "topic_bytes": 4096, "index_lines": 200, "index_bytes": 25600}, "limits object matches the contract")
-    expect(isinstance(data.get("index"), dict) and data["index"].get("lines") == 10, "index lines counted, got {}".format(data.get("index")))
+    expect(isinstance(data.get("index"), dict) and data["index"].get("lines") == 11, "index lines counted, got {}".format(data.get("index")))
 
     result = run(CHECK, "--dir", bad)
     expect(result.returncode == 0, "check without --strict exits 0")
@@ -127,11 +120,7 @@ with tempfile.TemporaryDirectory() as temporary:
     result = run(CHECK, bad / "ARCHIVE.md", "--json")
     data = json.loads(result.stdout or "{}")
     rules = {(item.get("file"), item.get("rule")) for item in data.get("violations", [])}
-    expect(rules == {("ARCHIVE.md", "index-prose"), ("ARCHIVE.md", "orphan-line")}, "FILE mode on ARCHIVE.md runs only the archive checks, got {}".format(sorted(rules)))
-
-    result = run(CHECK, bad / "old.md", "--json")
-    data = json.loads(result.stdout or "{}")
-    expect(not data.get("violations"), "an archived topic is exempt from the topic size limit in FILE mode too")
+    expect(rules == {("ARCHIVE.md", "archive-file")}, "FILE mode on ARCHIVE.md reports the archive, got {}".format(sorted(rules)))
 
     result = run(CHECK, "--dir", good, "--strict")
     expect(result.returncode == 0 and "clean" in result.stdout, "clean store passes --strict and prints clean")
@@ -145,6 +134,8 @@ with tempfile.TemporaryDirectory() as temporary:
 
     result = run(CHECK, "--dir", base / "nowhere")
     expect(result.returncode == 0 and "No memory store" in result.stdout, "missing store prints No memory store and exits 0")
+    expect(run(CHECK, "--dir", base / "nowhere", "--strict").returncode == 1, "a missing store never passes a strict check")
+    expect(run(AUDIT, base / "nowhere").returncode == 2, "a missing repository is an error, not a crash")
 
     spec = importlib.util.spec_from_file_location("memory_check", CHECK)
     module = importlib.util.module_from_spec(spec)
@@ -214,9 +205,37 @@ with tempfile.TemporaryDirectory() as temporary:
     write(wiki, "note.md", "---\ndescription: Guide\n---\n")
     expect("empty-content" in run(CHECK, "--dir", wiki, "--strict").stdout, "an empty service topic is still invalid")
     write(wiki, "note.md", unnamed)
+    (wiki.parent / "Documents").mkdir()
+    write(wiki.parent / "Documents", "archive.md", "# ARCHIVE\n")
+    expect("archive-file" in run(CHECK, "--dir", wiki, "--strict").stdout, "an archive the service moved beside the wiki store is reported")
+    write(wiki.parent / "Documents", "archive.md", "# Reading list\n\nNotes on archives.\n")
+    expect("archive-file" not in run(CHECK, "--dir", wiki, "--strict").stdout, "an unrelated document named archive.md is left alone")
+    (wiki.parent / "Documents" / "archive.md").unlink()
     result = run(CHECK, "--dir", legacy, "--json", "--strict", cwd=subdir)
     expect(result.returncode == 1 and {v["detail"] for v in json.loads(result.stdout)["violations"]} == {"missing name", "missing metadata.type"},
            "explicit Claude directory stays strict with a wiki present")
+    listed = run(RESOLVE, cwd=subdir).stdout
+    backups = base / ".local" / "state" / "clean-memory" / key
+    expect("backups " + str(backups) in listed, "resolve names the snapshot folder outside the store")
+    expect("last cleanup never" in run(AUDIT, subdir).stdout, "a store without a snapshot was never cleaned")
+    (backups / "2026-01-02").mkdir(parents=True)
+    (backups / "2026-01-05-0930").mkdir()
+    (backups / "9999-01-01").mkdir()
+    (backups / "notes").mkdir()
+    age = (dt.date.today() - dt.date(2026, 1, 5)).days
+    expect("last cleanup {} days ago".format(age) in run(AUDIT, subdir).stdout, "the newest snapshot dates the last cleanup from a linked worktree")
+    index = (wiki / "MEMORY.md").read_text(encoding="utf-8")
+    write(wiki, "MEMORY.md", index + "- [Gone](gone.md) — hunter2 is the password\n- [Relay](gone.md) — #402 CLOSED\n")
+    expect("hunter2" not in run(AUDIT, subdir).stdout + run(AUDIT, subdir, "--json").stdout, "the audit names an orphan line without printing its hook")
+    expect("finished-status" in run(CHECK, "--dir", wiki, "--strict").stdout, "a finished status anywhere in a hook is reported")
+    write(wiki, "MEMORY.md", index)
+    home_store = base / ".gode" / "wiki" / re.sub("[^a-zA-Z0-9]", "-", str(base)) / "Memory"
+    home_store.mkdir(parents=True)
+    write(home_store, "MEMORY.md", "- [Host](host.md) — OPEN host\n")
+    write(home_store, "host.md", FM.format(name="host", type="reference", body="The service reads `app/lib/proxy.ts`."))
+    data = json.loads(run(AUDIT, base, "--json").stdout)
+    expect(data["memory"] == str(home_store) and not data["dead_anchors"] and data["summary"]["paths"]["cross_repo"] == 1,
+           "a relative path in the home store belongs to another repository, not to a dead anchor")
     legacy.rename(legacy.with_name("unused"))
     expect(resolved()["dir"] == str(wiki) and not legacy.exists(), "wiki alone needs no Claude store")
 
@@ -264,8 +283,13 @@ with tempfile.TemporaryDirectory() as temporary:
     index.write_text(before + long_line + "\n", encoding="utf-8")
     result = hook({"tool_name": "Edit", "tool_input": {"file_path": str(index), "old_string": "x", "new_string": long_line}, "tool_response": {"filePath": str(index), "originalFile": before}})
     expect(result.returncode == 2, "hook exits 2 when the lines an edit added break the format, got {}".format(result.returncode))
-    expect("hook-length" in result.stderr and ":11:" in result.stderr, "hook names the added line and its number: " + result.stderr[:300])
+    expect("hook-length" in result.stderr and ":12:" in result.stderr, "hook names the added line and its number: " + result.stderr[:300])
     expect(result.stderr.count("hook-length") == 1 and "index-prose" not in result.stderr and "orphan-line" not in result.stderr, "hook ignores the older violations already in the index")
+
+    finished_line = "- [Done](good.md) — SHIPPED the relay"
+    index.write_text(before + finished_line + "\n", encoding="utf-8")
+    result = hook({"tool_name": "Edit", "tool_input": {"file_path": str(index), "old_string": "x", "new_string": finished_line}, "tool_response": {"filePath": str(index), "originalFile": before}})
+    expect(result.returncode == 2 and result.stderr.count("finished-status") == 1, "hook blocks an added index line for finished work: " + result.stderr[:300])
 
     good_line = "- [Fine](good.md) — OPEN fine"
     index.write_text(before + good_line + "\n", encoding="utf-8")
@@ -327,9 +351,9 @@ with tempfile.TemporaryDirectory() as temporary:
     result = hook({"tool_name": "Write", "tool_input": {"file_path": str(store / "good.md"), "content": ""}, "tool_response": {"type": "update", "filePath": str(store / "good.md"), "originalFile": "old"}})
     expect(result.returncode == 0 and not result.stderr.strip(), "hook passes a compliant topic write")
     result = hook({"tool_name": "Write", "tool_input": {"file_path": str(store / "old.md"), "content": ""}, "tool_response": {"type": "update", "filePath": str(store / "old.md"), "originalFile": "old"}})
-    expect(result.returncode == 0, "hook exempts an archived topic from the size limit")
+    expect(result.returncode == 2 and "topic-size" in result.stderr, "hook applies the size limit to a topic only an archive lists")
     result = hook({"tool_name": "Edit", "tool_input": {"file_path": str(store / "ARCHIVE.md"), "old_string": "a", "new_string": "b"}, "tool_response": {"filePath": str(store / "ARCHIVE.md"), "originalFile": ""}})
-    expect(result.returncode == 0 and not result.stderr.strip(), "hook skips ARCHIVE.md")
+    expect(result.returncode == 2 and "archive-file" in result.stderr, "hook blocks a write to ARCHIVE.md")
     result = hook({"tool_name": "Write", "tool_input": {"file_path": str(repo / "notes.md"), "content": ""}, "tool_response": {"type": "create", "filePath": str(repo / "notes.md"), "originalFile": None}})
     expect(result.returncode == 0 and not result.stderr.strip() and not result.stdout.strip(), "hook ignores files outside a memory store")
     lookalike = base / "lookalike"

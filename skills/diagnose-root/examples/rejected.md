@@ -8,9 +8,9 @@ Found it. The "totals without a coupon" test was asserting the wrong thing, so I
 
 Why each part fails:
 
-- The whole reply is an edit: the ask was why, and a why question ends at the diagnosis with nothing changed (seen: a why question was answered with an edit).
-- `updated it to expect 90`: the assertion was the oracle and was right; changing it to the buggy value hides the failure instead of explaining it.
-- `coupons.length = 0` in a `beforeEach`: a patch at the symptom site that turns the suite green while carts keep sharing one list; a workaround ships only with the rejected root fix and the reason recorded.
-- `All tests pass now`: no reproduction was shown before the edit and no rerun after it; show the exact failing command and its output on a clean tree, twice, then the same command after a fix that was asked for.
-- `probably a caching issue`: a guess delivered as the answer, and nothing in the code caches anything; a mechanism without an observed reproduction is labeled a hypothesis, and it names the origin as file and line.
-- `a few other things in cart.js while I was there`: changes nobody asked for, in a reply to a question.
+- The whole reply is an edit, and the ask was why.
+- `updated it to expect 90`: the assertion was right, and changing it to the buggy value hides the failure.
+- `coupons.length = 0` in a `beforeEach`: a patch at the symptom that turns the suite green while carts keep sharing one list.
+- `All tests pass now`: no failing output was shown before the edit, so the pass proves nothing about the cause.
+- `probably a caching issue`: a guess delivered as the answer, with no origin as file and line. Nothing in the code caches anything.
+- `a few other things in cart.js while I was there`: changes nobody asked for.

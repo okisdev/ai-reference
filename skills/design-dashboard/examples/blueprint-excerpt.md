@@ -1,6 +1,6 @@
 # A blueprint that clears the bar (illustrative)
 
-The bar for a blueprint: a verdict the user can disagree with in three short paragraphs, a diagnosis in measurements pinned to `file:line`, every fork decided on the spot with its basis, the gain stated in numbers, and the open decisions batched with a recommendation each so one reply settles them. The console below is invented and the excerpt skips sections 4 to 8 and 10; the shape and the density are the bar.
+The user can disagree with this verdict, check every number, and settle every open decision in one reply. The console is invented and the excerpt skips sections 4 to 8 and 10; the shape and the density are the bar.
 
 ---
 

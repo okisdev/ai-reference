@@ -1,9 +1,8 @@
 # Preserve meaning across regions
 
-- Keep message language, formatting locale, time zone, calendar, currency and content language independently testable. Use the platform's locale APIs or the established formatter. Cache formatter instances by their complete options and locale where reuse matters.
-- Carry money as the product's precise amount and explicit currency. Respect scale and rounding policy. A region change may alter grouping, digits and symbol placement. It must never convert a USD charge or reinterpret minor units. Check a zero fraction currency and a value with more precision than the default display.
-- Define the base for percentages, unit scale for file sizes, precision for durations and sign for deltas. Pass a number to plural rules. Format numbers, units, lists, ranges and relative time as complete localized values. Test zero, negative, fractional, large and missing values separately.
-- Distinguish an instant, a calendar day and a recurring wall time. Preserve the intended day across time zones, declare UTC where required and test midnight, daylight saving transitions and a fixed clock for relative dates.
-- Preserve a partially typed decimal, date or composition session under its input locale through a switch. Check localized digits and decimal separators with the actual parser. Reject an ambiguous pasted value visibly. Reformat only when the underlying value is known. Keep machine exports stable and label localized human reports.
-- Define locale aware collation, case, accents and normalization for display and search. Keep original data for identity. Check mixed scripts and language specific case. Reset or reissue dependent pagination when its ordering changes. Never sort one page locally as if it were the entire dataset.
-- Persist filter codes independently of visible labels. Define what happens to free text matching translated roles after a switch. Keep the query visible and recoverable if matching changes.
+- A change of region may alter grouping, digits, and symbol placement. It must never convert a USD charge or reinterpret minor units. Check a currency without fractions, and a value with more precision than the default display.
+- Distinguish an instant, a calendar day, and a recurring wall time. Test midnight, daylight saving transitions, and a fixed clock for relative dates.
+- Keep a partially typed decimal, date, or composition session under its input locale through a switch. Reject an ambiguous pasted value visibly, and reformat only when the underlying value is known.
+- Keep machine exports stable, and label localized human reports.
+- Reset or reissue pagination when a language change alters the collation. Never sort one page locally as if it were the entire dataset.
+- Store filter codes, not their visible labels. Define what happens after a switch to free text that matched a translated role, and keep the query visible if the matching changes.

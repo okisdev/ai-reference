@@ -13,7 +13,7 @@ This illustrative report shows the same change getting cheaper, accounts for eve
 
 Both trials passed the same four budget checks at zero and positive remaining time, including the scheduler path. The existing transport tests passed unchanged on the second trial. Both copies were removed. The delivered code retains the original uncapped behavior.
 
-**Scope and release.** `packages/sync` started clean on `feat/retry-budget`. The manifest says `private: true`, there are no tags and `npm view @acme/sync` returned 404. No alias or changeset was needed.
+**Scope and release.** `packages/sync` started clean on `feat/retry-budget`. The manifest says `private: true`, there are no tags, `npm view @acme/sync` returned 404 and no shipped app bundles it. No alias or changeset was needed.
 
 **Structure and reuse.** The three transports and scheduler now call one delay policy beside `src/retry/budget.ts`. Each transport still owns its error mapping. Shared `delay` replaced `src/utils/sleep.ts` and `parseDuration` replaced the parsers in `worker.ts` and `config.ts`.
 

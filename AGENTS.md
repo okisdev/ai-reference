@@ -4,7 +4,7 @@ Agent skills published through `npx skills` and as a Claude Code plugin; README.
 
 ## Commands
 
-- `npm install --no-save js-yaml && node scripts/validate-skills.mjs`: asserts frontmatter, the 20 KiB `SKILL.md` cap, probe parameters, the diet boilerplate, a routing case per skill, script and dash rules in `skills/` and `evals/` markdown, the `plugin.json` and README listings, and standing alone; run it before shipping any change, and CI runs it on every PR touching skills or evals.
+- `npm install --no-save js-yaml && node scripts/validate-skills.mjs`: asserts frontmatter, the 20 KiB `SKILL.md` cap, probe parameters, step length and incident clauses, a routing case per skill, script and dash rules in `skills/` and `evals/` markdown, the `plugin.json` and README listings, and standing alone; run it before shipping any change, and CI runs it on every PR touching skills or evals.
 - `python3 scripts/check-probes.py`: runs every Context probe in an empty directory and a repository without a remote, under bash and zsh (zsh must be installed); it passes before shipping.
 - Before shipping, run `claude plugin eval . --trust-plugin --allow-tools Bash --no-publish --judge-model sonnet --case '<case>'` for changed cases and the quality cases of affected rules across the whole PR, because a version bump alone says nothing about affected behavior.
 - When a description changes, include its routing case and neighboring routes it could steal.
@@ -16,7 +16,7 @@ Agent skills published through `npx skills` and as a Claude Code plugin; README.
 - `python3 scripts/test-memory-scripts.py`: passes when a change touches the `check.py`, `resolve.py`, or `audit.py` of `clean-memory`.
 - `python3 scripts/test-measure.py`: passes when a change touches `skills/normalize-md/scripts/measure.py`.
 - `python3 scripts/test-episodes.py`: passes when a change touches `skills/distill-session/scripts/episodes.py`.
-- Run `python3 scripts/test-analyze-ci.py` when changing `skills/optimize-ci/scripts/analyze.py` to catch incorrect CI timing and check associations.
+- Run `python3 scripts/test-analyze-ci.py` when changing `skills/speed-up-workflow/scripts/analyze.py` to catch incorrect CI timing and check associations.
 - `node --test scripts/test-interaction.mjs` checks transient frames and incomplete observations when `skills/verify-ui/scripts/interaction.js` changes.
 
 ## Rules
@@ -29,7 +29,7 @@ Agent skills published through `npx skills` and as a Claude Code plugin; README.
 - Read AUTHORING.md's Anatomy and Conventions before writing or editing a `SKILL.md`.
 - Read AUTHORING.md's Standing alone before a skill names another skill or reads a file outside its folder.
 - Read AUTHORING.md's Evals before adding or changing a case under `evals/`.
-- Read AUTHORING.md's Rigor over line count before cutting a skill's text.
+- Read AUTHORING.md's Writing and What stays before writing, rewriting, or cutting a skill's text.
 
 ## Editing docs
 

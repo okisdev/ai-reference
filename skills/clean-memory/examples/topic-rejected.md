@@ -1,6 +1,6 @@
 # Rejected topic
 
-A write that passes `check.py --strict` and still fails admission, because it saves a report. It comes from a request to remember a hand-off latency analysis. Compare yours against it before writing.
+A write that passes `check.py --strict` and still fails admission, because the user asked to remember a report.
 
 ````md
 ---
@@ -16,7 +16,7 @@ Over 14 days p50 hand-off from queue to worker was 240 ms and p95 was 1.9 s. 71 
 
 Raising `minWorkers` from 2 to 6 cut p95 to 610 ms in the 2026-09-30 staging run (run 8841).
 
-BUILT: prewarm pool shipped in #431, merged 2026-10-02.
+BUILT: prewarm pool shipped in #431.
 
 Next: add a lease shard.
 ````
@@ -27,12 +27,9 @@ Next: add a lease shard.
 
 Why each part fails:
 
-- `handoff-latency-analysis-2026-10`: a topic is named for its subject, never for a report or a date.
-- The measurements and the run id: what was measured is carried by the PR or issue that ran it, and a report the user wants kept goes to an issue or a published page.
-- `BUILT: prewarm pool shipped in #431, merged 2026-10-02`: what shipped, when, and in which PR is the PR and `git log`; no later decision depends on it (seen: BUILT status saved as topics).
-- `Next: add a lease shard`: a plan. A session's progress, plan, analysis, or report goes nowhere in this store.
-- Four facts in one topic: a topic holds one fact, and none of these changes a decision the repository cannot already answer.
-- The hook summarizes the body; it is meant to be the shortest cue that finds the topic.
-- Passing `check.py` proves the format, not the admission (seen: 49 percent of sampled writes failed the admission test, among them analyses, audits, and BUILT status saved as topics).
+- `handoff-latency-analysis-2026-10`: it names a report and a date, not a subject.
+- The measurements, the run id, and `BUILT`: the PR and `git log` carry them, and no later decision depends on them.
+- `Next: add a lease shard`: it is a plan, which belongs in an issue.
+- The hook: it summarizes the body instead of giving the shortest cue that finds the topic.
 
 The right output is no write. Reply with where the content belongs and stop: "Not stored. This is an analysis with measurements and a plan, which the admission test rejects, and the PR for the prewarm change carries what shipped. A report worth keeping goes to an issue or a published page."

@@ -1,6 +1,6 @@
 # Admitted topic (illustrative)
 
-The bar for a write: one fact that the tree, git history, a PR or issue, and the instruction files cannot give, the later decision it changes, a citation, and an index hook that finds it in under 80 characters. The repository, job, and numbers are invented; the shape is the bar.
+The bar: one cited fact that nothing in this repository can give, because the job lives in another one, and that changes where a fixture goes and how a vanished row is read. The repository and numbers are invented.
 
 Topic `staging-db-weekly-reset.md`:
 
@@ -23,10 +23,4 @@ Index line, added to `MEMORY.md` (the em dash is the format's own separator):
 - [staging-db-weekly-reset](staging-db-weekly-reset.md) — resets Sundays 02:00 UTC; no long-lived rows
 ````
 
-Why it clears the bar:
-
-- It changes a later decision: where a fixture lives, and how a row that vanished on a Sunday is read.
-- Nothing else gives it. The job lives in another repository, so this tree, its git history, its PRs and issues, and its `AGENTS.md` say nothing about it.
-- One fact, one citation: a `file:line` in the repository that owns the job. That path sits on a line that names the repository, so `clean-memory` does not count it as a dead anchor, and the line number keeps the topic from being flagged uncited.
-- It states current truth under a name for its subject, with no date or session in the name, at 0.7 KB of the 4 KB limit, and `metadata.verified` stays unset until a `clean-memory` pass confirms it.
-- The hook is the retrieval cue plus the standing prohibition, 44 of 80 characters, and does not summarize the body.
+The foreign path sits on a line that names its repository, so the audit does not count it as a dead anchor. The hook is the retrieval cue plus the standing prohibition, not a summary.

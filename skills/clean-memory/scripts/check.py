@@ -19,6 +19,8 @@ DATED_STATUS = re.compile(
     r"|\b(?:shipped|deployed|implemented|merged|released|landed|fixed)\s+(?:on\s+)?20\d{2}-\d{2}-\d{2}\b",
     re.IGNORECASE,
 )
+ARCHIVE_DETAIL = "judge each topic it lists, then delete this file"
+FINISHED_STATUS = re.compile(r"\b(?:SHIPPED|CLOSED|DONE|DISPROVEN|SUPERSEDED)\b")
 DATED_DETAIL = "status and dates belong in the commit, PR, or tracker; a topic states the current fact"
 
 
@@ -41,6 +43,13 @@ def linked_file_exists(directory, value):
     except ValueError:
         return False
     return path.is_file()
+
+
+def is_moved_archive(path, directory):
+    if not path.is_file():
+        return False
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return text.lstrip().startswith("# ARCHIVE") or any(linked_file_exists(directory, value) for value in re.findall(r"\]\(([^)]+\.md)\)", text))
 
 
 def add(violations, file, line, rule, detail):
@@ -68,13 +77,20 @@ def check_dated_lines(lines, name, violations, added=None):
             add(violations, name, number, "dated-status", DATED_DETAIL)
 
 
-def check_index(path, directory, violations, archive=False):
+def check_hook_text(hook, number, violations):
+    if len(hook) > LIMITS["hook_chars"]:
+        add(violations, "MEMORY.md", number, "hook-length", "{} characters (limit {})".format(len(hook), LIMITS["hook_chars"]))
+    finished = FINISHED_STATUS.search(hook)
+    if finished:
+        add(violations, "MEMORY.md", number, "finished-status", "{} work leaves the store; delete the topic, or let the hook state the fact that still matters".format(finished.group(0)))
+
+
+def check_index(path, directory, violations):
     data = path.read_bytes()
     text = data.decode("utf-8", errors="replace")
     lines = text.splitlines()
-    name = "ARCHIVE.md" if archive else "MEMORY.md"
-    if not archive:
-        check_dated_lines(lines, name, violations)
+    name = "MEMORY.md"
+    check_dated_lines(lines, name, violations)
     for number, line in enumerate(lines, 1):
         match = INDEX_LINE.match(line)
         if line.strip() and not line.lstrip().startswith("#") and not match:
@@ -82,36 +98,19 @@ def check_index(path, directory, violations, archive=False):
         if not match:
             continue
         target, hook = match.group(1), match.group(2) or ""
-        if not archive and len(hook) > LIMITS["hook_chars"]:
-            add(violations, name, number, "hook-length", "{} characters (limit {})".format(len(hook), LIMITS["hook_chars"]))
+        check_hook_text(hook, number, violations)
         if not linked_file_exists(directory, target):
             add(violations, name, number, "orphan-line", "{} does not exist in the store".format(target))
-    if not archive and (len(lines) > LIMITS["index_lines"] or len(data) > LIMITS["index_bytes"]):
+    if (len(lines) > LIMITS["index_lines"] or len(data) > LIMITS["index_bytes"]):
         add(violations, name, None, "index-budget", "{} lines (limit {}), {} bytes (limit {})".format(len(lines), LIMITS["index_lines"], len(data), LIMITS["index_bytes"]))
     return {"lines": len(lines), "bytes": len(data)}
 
 
-def indexed_paths(path, directory):
-    if not path.is_file():
-        return set()
-    paths = set()
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        match = INDEX_LINE.match(line)
-        if not match:
-            continue
-        candidate = directory / match.group(1)
-        try:
-            paths.add(candidate.resolve().relative_to(directory.resolve()))
-        except ValueError:
-            continue
-    return paths
-
-
-def check_topic(path, directory, violations, archived=False, data=None, require_name=False):
+def check_topic(path, directory, violations, data=None, require_name=False):
     if data is None:
         data = path.read_bytes()
     name = name_for(path, directory)
-    if not archived and len(data) > LIMITS["topic_bytes"]:
+    if len(data) > LIMITS["topic_bytes"]:
         add(violations, name, None, "topic-size", "{} bytes (limit {})".format(len(data), LIMITS["topic_bytes"]))
     lines = data.decode("utf-8", errors="replace").splitlines()
     check_dated_lines(lines, name, violations)
@@ -142,15 +141,14 @@ def check_topic(path, directory, violations, archived=False, data=None, require_
 def check(directory, files=None):
     directory = Path(directory).expanduser().resolve()
     index_path = directory / "MEMORY.md"
-    archive_path = directory / "ARCHIVE.md"
     result = {"dir": str(directory), "checked": [], "violations": [], "index": None, "limits": LIMITS}
     if not index_path.is_file():
         return result
     if files is None:
         paths = [index_path]
-        if archive_path.is_file():
-            paths.append(archive_path)
-        paths.extend(sorted(path for path in directory.glob("*.md") if path.is_file() and path.name not in {"MEMORY.md", "ARCHIVE.md"}))
+        paths.extend(sorted(path for path in directory.glob("*.md") if path.is_file() and path.name != "MEMORY.md"))
+        if resolver.is_wiki(directory) and is_moved_archive(directory.parent / "Documents" / "archive.md", directory):
+            add(result["violations"], "../Documents/archive.md", None, "archive-file", ARCHIVE_DETAIL)
     else:
         paths = []
         seen = set()
@@ -163,23 +161,17 @@ def check(directory, files=None):
             if key not in seen and path.is_file() and path.suffix == ".md":
                 seen.add(key)
                 paths.append(path)
-    live_paths = indexed_paths(index_path, directory)
-    archived_paths = indexed_paths(archive_path, directory) - live_paths
     for path in paths:
         name = name_for(path, directory)
         if path.resolve() == index_path.resolve():
             result["checked"].append("MEMORY.md")
             result["index"] = check_index(path, directory, result["violations"])
-        elif path.resolve() == archive_path.resolve():
+        elif path.name == "ARCHIVE.md":
             result["checked"].append("ARCHIVE.md")
-            check_index(path, directory, result["violations"], archive=True)
+            add(result["violations"], "ARCHIVE.md", None, "archive-file", ARCHIVE_DETAIL)
         else:
             result["checked"].append(name)
-            try:
-                archived = path.resolve().relative_to(directory) in archived_paths
-            except ValueError:
-                archived = False
-            check_topic(path, directory, result["violations"], archived)
+            check_topic(path, directory, result["violations"])
     return result
 
 
@@ -335,8 +327,7 @@ def check_hook_index_added(data, directory, lines, added, original_lines, origin
         if not match:
             continue
         target, hook = match.group(1), match.group(2) or ""
-        if len(hook) > LIMITS["hook_chars"]:
-            add(violations, "MEMORY.md", number, "hook-length", "{} characters (limit {})".format(len(hook), LIMITS["hook_chars"]))
+        check_hook_text(hook, number, violations)
         if not linked_file_exists(directory, target):
             add(violations, "MEMORY.md", number, "orphan-line", "{} does not exist in the store".format(target))
     if ((len(lines) > LIMITS["index_lines"] and len(lines) > original_lines)
@@ -427,7 +418,7 @@ def check_hook():
             if not path.is_file():
                 continue
             path = path.resolve()
-            if path.suffix != ".md" or not resolver.is_store(path.parent) or path.name == "ARCHIVE.md":
+            if path.suffix != ".md" or not resolver.is_store(path.parent):
                 continue
             directory = path.parent
             data = path.read_bytes()
@@ -461,17 +452,17 @@ def check_hook():
         if path.name == "MEMORY.md":
             check_hook_index_added(data, directory, lines, added, original_lines, original_bytes, violations)
             continue
-        live_paths = indexed_paths(directory / "MEMORY.md", directory)
-        archived_paths = indexed_paths(directory / "ARCHIVE.md", directory) - live_paths
-        archived = path.relative_to(directory) in archived_paths
+        if path.name == "ARCHIVE.md":
+            add(violations, "ARCHIVE.md", None, "archive-file", ARCHIVE_DETAIL)
+            continue
         current = []
-        check_topic(path, directory, current, archived, data, require_name=True)
+        check_topic(path, directory, current, data, require_name=True)
         added_numbers = {number for number, _ in added}
         current = [item for item in current if item["rule"] != "dated-status" or item["line"] in added_numbers]
         if original is not None:
             original_data = original.encode("utf-8")
             previous = []
-            check_topic(path, directory, previous, archived, original_data, require_name=True)
+            check_topic(path, directory, previous, original_data, require_name=True)
             previous_rules = {(item["rule"], item["detail"]) for item in previous if item["rule"] != "dated-status"}
             current = [item for item in current if (
                 item["rule"] == "topic-size" and len(data) > len(original_data)
@@ -532,7 +523,7 @@ def main():
         return 2
     if not (directory / "MEMORY.md").is_file():
         print("No memory store.")
-        return 0
+        return 1 if strict else 0
     result = check(directory, files if files else None)
     if json_output:
         print(json.dumps(result, ensure_ascii=False))

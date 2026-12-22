@@ -1,15 +1,14 @@
 # Resolve language once per audience
 
-- Define precedence for each entry. On a public localized URL, respect the requested variant. For a signed in application honor the explicit current choice, applicable saved account or device preference, ordered system preferences and supported default. Specify conflicts and sign out behavior. Avoid adding account storage for a device only choice.
-- Store the intent to follow the system separately from the effective tag. Preserve explicit selection even if it equals today's automatic result. Validate old preferences, migrate recognized aliases and tolerate unavailable storage. Keep a session choice usable when persistence fails.
-- Parse inputs at their boundary. For HTTP handle weights, zero quality exclusions, wildcards and equal priorities with a tested parser. For platform lists preserve order. Reject malformed entries individually. Pass ranked candidates to one supported locale matcher shared with jobs, or use the same conformance fixtures when runtimes differ.
-- Canonicalize supported tags. Match explicit script before inferring it from region or likely subtags. Keep region for formatting even if several regions share a translation. Define a deterministic parent and default for partial support. Never silently cross scripts on a missing message.
-- Keep content language distinct from UI preference. A report may preserve its original language or allow a separate audience choice. An unknown recipient needs a documented delivery fallback.
-- Keep requested, resolved and actually loaded languages distinct when a pack fails. Use the active language for document metadata, provider defaults and language specific requests. Keep the original preference available for retry.
+- Define the precedence for each entry, including sign out. A public localized URL gets the requested variant. A signed-in application honors the explicit current choice, then the saved account or device preference, then the ordered system preferences, then the supported default. Do not add account storage for a choice that belongs to the device.
+- Store the intent to follow the system separately from the effective tag, and preserve an explicit selection even if it equals today's automatic result. Keep a session's choice usable when it cannot be saved.
+- Pass the ranked candidates to one supported-locale matcher shared with jobs, or use the same conformance fixture when runtimes differ. Reject malformed entries individually.
+- Match an explicit script before inferring one from the region. Keep the region for formatting even if several regions share a translation. Never silently cross scripts on a missing message.
+- When a pack fails, use the language actually loaded for document metadata, provider defaults, and language-specific requests, and keep the requested one for a retry.
 
 ## Conformance fixture
 
-For an application offering English, Simplified and Traditional Chinese with English as default, assert each expectation at the real boundary with equivalent inputs.
+For an application that offers English, Simplified Chinese, and Traditional Chinese with English as the default, assert each expectation at the real boundary with equivalent inputs.
 
 | Input | Expected messages |
 | --- | --- |

@@ -1,6 +1,6 @@
 # A run that clears the bar (illustrative)
 
-What the user sees from a good run: the system and its `extends:` chain named, an exemplar read for every component from whichever sibling repository holds it, three genuinely different variants for an open redesign, tokens only, every state proven with evidence including worst-case data and dark, and a correction made during the run offered to the system. Names, paths, and values are invented; the shape is the bar.
+This run is the bar because the user can see what governed each decision, pick a direction from working variants, and find evidence for every state and for the trip across pages. Names, paths, and values are invented.
 
 ````
 Task: redo the billing settings page in `shop-web`, direction open.
@@ -26,7 +26,7 @@ States verified in the browser (verify-ui, `localhost:3000/settings/billing`, li
 - Dark: every state above rechecked; borders `--gray-5` hold. Screenshots 6 and 7.
 Review against the system (review-ui): 0 blocking, 1 polish (invoice date column left aligned; moved to the numeric alignment in the table exemplar), fixed.
 
-Correction offered: you changed the plan card heading from 20 to 16 medium while we worked. That reads as a rule (card headings are 16 at weight 600 in settings). Offer to record it through design-system learn mode as a proposal. Awaiting your yes.
+Correction offered: you changed the plan card heading from 20 to 16 medium while we worked. That reads as a rule (card headings are 16 at weight 500 in settings). Offer to record it through design-system learn mode as a proposal. Awaiting your yes.
 
 Integrated check. I identified the uncommitted build by the base revision and a digest of the staged, unstaged and untracked inputs. The shared date formatter changed, so I repeated the list and detail measurements against the same 214 invoices. The unchanged plan card evidence still applies. After the audit and design review I opened billing through Settings, expanded the invoices, opened invoice 183 and returned. The same invoice retained focus and the disclosure stayed open at both widths and in both themes. Captures 8 to 11 and the focus trace cover the round trip. No steps remain unchecked.
 
@@ -35,9 +35,7 @@ Tree is uncommitted.
 
 Why it clears the bar:
 
-- It names the system and walks the `extends:` chain to the file each value came from, so the user can see what governed the result.
-- Exemplars come from the system's Exemplars section, including one in a sibling repository, and the stale repository is named as excluded; the user is never asked for a reference.
-- An open redesign is decided by three named variants in the running app, one picked, the rest and the switcher deleted.
-- Only tokens and the repository's primitives are used, and the report states that no primitive, token, or dependency was added.
-- Every reachable state has evidence, including worst-case data, a single item, non-Latin text, disabled, dark, and both widths, and loading uses the system's skeleton and not a spinner.
-- The review result is reported with its fix, and the user's correction during the run is offered to the system as a proposal instead of being lost.
+- One exemplar comes from a sibling repository, because the system names it, and a stale repository is named as excluded.
+- Worst-case data is specific enough to repeat: counts, lengths, a script, and what the surface does with each.
+- The user's correction becomes a proposed rule for the system instead of being lost.
+- Only the evidence that the shared formatter invalidated was taken again, and the trip across pages names the record it followed.
