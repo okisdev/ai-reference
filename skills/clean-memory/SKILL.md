@@ -36,7 +36,7 @@ A request to remember something, or a fact that work surfaced, runs Store select
 
 ### Process
 
-1. **Protect the store.** `$ARGUMENTS` may hold a topic name, which narrows the pass to that topic, or `--full`, which verifies every topic. Copy the memory directory to `<backups>/<date>/` before anything else and keep the newest three snapshots, because memory lives outside git and the snapshot is the only undo. `scripts/resolve.py` prints `<backups>`, which sits outside the store so that no service syncs it. When the newest snapshot holds a ledger with an unsettled row, an earlier pass died: keep that snapshot and continue from the last settled row.
+1. **Protect the store.** `$ARGUMENTS` may hold a topic name, which narrows the pass to that topic, or `--full`, which verifies every topic. `scripts/resolve.py` prints `<backups>`, which sits outside the store so that no service syncs it. When the newest snapshot there holds a ledger with an unsettled row, an earlier pass died: keep it and continue from the last settled row. Otherwise copy the memory directory, and a `Documents/archive.md` that the check names, to `<backups>/<YYYY-MM-DD-HHMM>/` before any change, because memory lives outside git and the snapshot is the only undo. Keep the newest three.
 
 2. **Load the references and the signals.** Read [references/checks.md](references/checks.md) and [references/write.md](references/write.md). Keep the Context audit as the before state, and rerun `scripts/audit.py` with `--gh` to load issue and PR states.
 
@@ -50,7 +50,7 @@ A request to remember something, or a fact that work surfaced, runs Store select
 
 7. **Decide each row**: keep, correct, move, delete, or ask, by the tables in references/checks.md. A topic whose every claim holds is still deleted when no later decision depends on it. A claim that nothing else records and that you could not verify is never deleted as false; correct it or ask.
 
-8. **Apply the decisions** in the format of references/write.md, through the selected store.
+8. **Apply the decisions** in the format of references/write.md, through the selected store. Before replacing a topic in another store, copy it beside the snapshot.
    - A rule moved to the repository lands in `AGENTS.md` under that file's editing contract, within the first 10,000 characters, which every harness reads. When there is no room, the claim stays in the topic and the report names it for `normalize-md`.
    - A secret found in a topic goes to the user first, to be stored in their password manager or rotated. Then it leaves the topic, and once the user confirms, the snapshot too.
    - Correct dead anchors in the project's skills and rules under `.claude/` in place. Name an instruction file with dead anchors in the report, for `normalize-md`.

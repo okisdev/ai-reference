@@ -47,4 +47,4 @@ Rewrite until nothing this write introduced fails, and leave older problems for 
 
 ## Index pressure
 
-When `MEMORY.md` is past 180 lines or 22 KB, run a `clean-memory` pass, which deletes finished, false, and derivable topics. Never delete a line or a topic only to make room.
+When `MEMORY.md` is past 180 lines or 22 KB, tell the user and offer a `clean-memory` pass, which deletes finished, false, and derivable topics. A request to remember one fact does not cover that pass. Never delete a line or a topic only to make room.

@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 HOME = Path.home()
+HOME_ROOT = HOME.resolve()
 PROJECTS = HOME / ".claude" / "projects"
 WIKI = HOME / ".gode" / "wiki"
 BACKUPS = HOME / ".local" / "state" / "clean-memory"
@@ -124,7 +125,7 @@ def resolve(cwd: Path) -> dict[str, object]:
     here = cwd
     while True:
         candidates.append(here)
-        if here == HOME or here.parent == here:
+        if here == HOME_ROOT or here.parent == here:
             break
         here = here.parent
 
@@ -134,7 +135,7 @@ def resolve(cwd: Path) -> dict[str, object]:
         first_write = PROJECTS / key / "memory"
     tried: list[str] = []
     for candidate in dict.fromkeys(candidates):
-        if candidate == HOME and cwd != HOME:
+        if candidate == HOME_ROOT and cwd != HOME_ROOT:
             continue
         key = encode_claude_project(candidate)
         for directory in (WIKI / key / "Memory", PROJECTS / key / "memory"):

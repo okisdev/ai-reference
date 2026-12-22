@@ -230,7 +230,7 @@ def topic_body(text):
 def cleanup(root):
     backups = resolver.backups_for(resolver.main_worktree(root))
     try:
-        when = max(filter(None, (date_for(path.name) for path in backups.iterdir() if path.is_dir())), default=None)
+        when = max((day for day in (date_for(path.name[:10]) for path in backups.iterdir() if path.is_dir()) if day and day <= dt.date.today()), default=None)
     except OSError:
         when = None
     if not when: return None, None
@@ -321,7 +321,7 @@ def report(root, memory, stale_days, use_gh):
     topics, sha_states = record_topics(memory, entries, root, stale_days)
     all_refs = [value for topic in topics for value in topic["refs"]]
     ref_states, skipped = refs_status(root, all_refs, use_gh)
-    orphan_lines = [entry["line"] for entry in entries if not (memory / entry["file"]).is_file()]
+    orphan_lines = [entry["file"] for entry in entries if not (memory / entry["file"]).is_file()]
     orphan_files = [topic["topic"] + ".md" for topic in topics if topic["orphan_file"]]
     names = {topic["topic"] for topic in topics} | {topic["frontmatter_name"] for topic in topics if topic["frontmatter_name"]}
     broken = []
@@ -357,6 +357,8 @@ def report(root, memory, stale_days, use_gh):
     index_bytes = len(index_text.encode("utf-8"))
     summary = {"topics": len(topics), "index_lines": len(index_text.splitlines()), "index_bytes": index_bytes, "paths": {"total": path_total, "dead": path_dead, "drifted": path_drifted, "cross_repo": path_cross, "historical": path_historical}, "shas": {"total": sha_total, "unknown": sha_unknown}, "refs": {"total": ref_total, "closed_or_merged": ref_closed, "skipped": skipped}, "uncited": uncited, "stale": stale, "orphans": len(orphan_lines) + len(orphan_files), "last_cleanup_days": cleanup_days, "commits_since_cleanup": cleanup_commits, "mass_drift": mass_drift, "format_violations": len(format_violations)}
     for topic in topics:
+        for anchor in topic["paths"]:
+            anchor.pop("context", None)
         topic["oversized"] = topic["topic"] + ".md" in oversized
         topic["path_total"] = sum(anchor["scope"] == "repo" for anchor in topic["paths"])
         topic["path_dead"] = sum(anchor["dead"] for anchor in topic["paths"])
@@ -415,11 +417,14 @@ def main():
     except ValueError as error:
         print("audit.py: " + str(error), file=sys.stderr)
         return 2
+    if not repository.is_dir():
+        print("audit.py: no such directory: " + str(repository), file=sys.stderr)
+        return 2
     root = root_for(repository)
     memory = supplied.resolve() if supplied is not None else Path(resolver.resolve(repository)["dir"]).resolve()
     if not memory.is_dir() or not (memory / "MEMORY.md").is_file():
         print("No memory store for {}.".format(root))
-        return 0
+        return 1 if strict else 0
     data = report(root, memory, stale_days, use_gh)
     if json_output:
         print(json.dumps(data, ensure_ascii=False, default=str))

@@ -67,7 +67,7 @@ Before writing, open the closest example: [examples/challenge.md](examples/chall
 
 9. **Apply the ledger.** Write each destination before touching its source. Rewrite instruction files and read-path docs to the standard's templates, retire every CLAUDE.md as its Layout says, and edit any other file only where its rows say.
    - Leave the text of a `propose` row as found, because the owner's answer changes it, not the pass.
-   - Delete a promoted memory topic once each of its claims has landed or been dropped. The pass writes no memory topic about itself.
+   - Leave every memory topic in place. Once a promoted topic's claims have landed, list it for step 12, or in the report when the request leaves memory out, because `clean-memory` takes the snapshot that makes a deletion safe.
 
 10. **Check for losses in a fresh subagent** with none of the rewriting context. Give it the old files, the marked topics, the new files, and the destinations, and ask for every obligation that went missing. Do not say which drops were intended, because a checker told what to expect waves it through.
     - An item whose row drops or rewrites it stays as the ledger left it.

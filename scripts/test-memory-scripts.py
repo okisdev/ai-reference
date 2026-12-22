@@ -134,6 +134,8 @@ with tempfile.TemporaryDirectory() as temporary:
 
     result = run(CHECK, "--dir", base / "nowhere")
     expect(result.returncode == 0 and "No memory store" in result.stdout, "missing store prints No memory store and exits 0")
+    expect(run(CHECK, "--dir", base / "nowhere", "--strict").returncode == 1, "a missing store never passes a strict check")
+    expect(run(AUDIT, base / "nowhere").returncode == 2, "a missing repository is an error, not a crash")
 
     spec = importlib.util.spec_from_file_location("memory_check", CHECK)
     module = importlib.util.module_from_spec(spec)
@@ -206,6 +208,8 @@ with tempfile.TemporaryDirectory() as temporary:
     (wiki.parent / "Documents").mkdir()
     write(wiki.parent / "Documents", "archive.md", "# ARCHIVE\n")
     expect("archive-file" in run(CHECK, "--dir", wiki, "--strict").stdout, "an archive the service moved beside the wiki store is reported")
+    write(wiki.parent / "Documents", "archive.md", "# Reading list\n\nNotes on archives.\n")
+    expect("archive-file" not in run(CHECK, "--dir", wiki, "--strict").stdout, "an unrelated document named archive.md is left alone")
     (wiki.parent / "Documents" / "archive.md").unlink()
     result = run(CHECK, "--dir", legacy, "--json", "--strict", cwd=subdir)
     expect(result.returncode == 1 and {v["detail"] for v in json.loads(result.stdout)["violations"]} == {"missing name", "missing metadata.type"},
@@ -215,10 +219,16 @@ with tempfile.TemporaryDirectory() as temporary:
     expect("backups " + str(backups) in listed, "resolve names the snapshot folder outside the store")
     expect("last cleanup never" in run(AUDIT, subdir).stdout, "a store without a snapshot was never cleaned")
     (backups / "2026-01-02").mkdir(parents=True)
-    (backups / "2026-01-05").mkdir()
+    (backups / "2026-01-05-0930").mkdir()
+    (backups / "9999-01-01").mkdir()
     (backups / "notes").mkdir()
     age = (dt.date.today() - dt.date(2026, 1, 5)).days
     expect("last cleanup {} days ago".format(age) in run(AUDIT, subdir).stdout, "the newest snapshot dates the last cleanup from a linked worktree")
+    index = (wiki / "MEMORY.md").read_text(encoding="utf-8")
+    write(wiki, "MEMORY.md", index + "- [Gone](gone.md) — hunter2 is the password\n- [Relay](gone.md) — #402 CLOSED\n")
+    expect("hunter2" not in run(AUDIT, subdir).stdout + run(AUDIT, subdir, "--json").stdout, "the audit names an orphan line without printing its hook")
+    expect("finished-status" in run(CHECK, "--dir", wiki, "--strict").stdout, "a finished status anywhere in a hook is reported")
+    write(wiki, "MEMORY.md", index)
     home_store = base / ".gode" / "wiki" / re.sub("[^a-zA-Z0-9]", "-", str(base)) / "Memory"
     home_store.mkdir(parents=True)
     write(home_store, "MEMORY.md", "- [Host](host.md) — OPEN host\n")

@@ -20,7 +20,7 @@ DATED_STATUS = re.compile(
     re.IGNORECASE,
 )
 ARCHIVE_DETAIL = "judge each topic it lists, then delete this file"
-FINISHED_STATUS = re.compile(r"^(?:SHIPPED|CLOSED|DONE|DISPROVEN|SUPERSEDED)\b")
+FINISHED_STATUS = re.compile(r"\b(?:SHIPPED|CLOSED|DONE|DISPROVEN|SUPERSEDED)\b")
 DATED_DETAIL = "status and dates belong in the commit, PR, or tracker; a topic states the current fact"
 
 
@@ -43,6 +43,13 @@ def linked_file_exists(directory, value):
     except ValueError:
         return False
     return path.is_file()
+
+
+def is_moved_archive(path, directory):
+    if not path.is_file():
+        return False
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return text.lstrip().startswith("# ARCHIVE") or any(linked_file_exists(directory, value) for value in re.findall(r"\]\(([^)]+\.md)\)", text))
 
 
 def add(violations, file, line, rule, detail):
@@ -73,7 +80,7 @@ def check_dated_lines(lines, name, violations, added=None):
 def check_hook_text(hook, number, violations):
     if len(hook) > LIMITS["hook_chars"]:
         add(violations, "MEMORY.md", number, "hook-length", "{} characters (limit {})".format(len(hook), LIMITS["hook_chars"]))
-    finished = FINISHED_STATUS.match(hook)
+    finished = FINISHED_STATUS.search(hook)
     if finished:
         add(violations, "MEMORY.md", number, "finished-status", "{} work leaves the store; delete the topic, or let the hook state the fact that still matters".format(finished.group(0)))
 
@@ -134,14 +141,13 @@ def check_topic(path, directory, violations, data=None, require_name=False):
 def check(directory, files=None):
     directory = Path(directory).expanduser().resolve()
     index_path = directory / "MEMORY.md"
-    archive_path = directory / "ARCHIVE.md"
     result = {"dir": str(directory), "checked": [], "violations": [], "index": None, "limits": LIMITS}
     if not index_path.is_file():
         return result
     if files is None:
         paths = [index_path]
         paths.extend(sorted(path for path in directory.glob("*.md") if path.is_file() and path.name != "MEMORY.md"))
-        if resolver.is_wiki(directory) and (directory.parent / "Documents" / "archive.md").is_file():
+        if resolver.is_wiki(directory) and is_moved_archive(directory.parent / "Documents" / "archive.md", directory):
             add(result["violations"], "../Documents/archive.md", None, "archive-file", ARCHIVE_DETAIL)
     else:
         paths = []
@@ -160,7 +166,7 @@ def check(directory, files=None):
         if path.resolve() == index_path.resolve():
             result["checked"].append("MEMORY.md")
             result["index"] = check_index(path, directory, result["violations"])
-        elif path.resolve() == archive_path.resolve():
+        elif path.name == "ARCHIVE.md":
             result["checked"].append("ARCHIVE.md")
             add(result["violations"], "ARCHIVE.md", None, "archive-file", ARCHIVE_DETAIL)
         else:
@@ -517,7 +523,7 @@ def main():
         return 2
     if not (directory / "MEMORY.md").is_file():
         print("No memory store.")
-        return 0
+        return 1 if strict else 0
     result = check(directory, files if files else None)
     if json_output:
         print(json.dumps(result, ensure_ascii=False))
