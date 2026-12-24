@@ -2,6 +2,19 @@
 
 What must hold for each pillar, and the check that proves it. [fixes.md](fixes.md) has the recipes.
 
+## Boundary plane
+
+### B1. Each kind of boundary has one type that decides how it fails
+
+- There are five: a call to something outside, work in the background, stored state, the identity of a device, file or caller, and what a person is shown meanwhile. Each goes through one type that cannot be used without the decision: a deadline and a size limit, the longest silence and an owner, a version, a unique part, all five states of a view. A place that decides for itself is a gap even when its answer is right, because the next one is written without it.
+- The rules, their cases, and a library for Rust and TypeScript are in <https://github.com/okisdev/foundation>. Read its README and `standard/` at the latest tag, and depend on the library at that tag instead of copying code out of it. Look the tag up, and never guess one. When there is none or it cannot be fetched, write one module per boundary in the app by the rule above, with a lint that rejects a raw connection, process, or file write elsewhere, and tell the owner.
+- The library has a part and an example for each kind of app: a Rust daemon, a TypeScript service, an Electron window, a phone with Expo. A new app starts from the example of its kind. An app with several processes or devices takes the part of each, so that a call from a window to its app has a deadline like any other.
+- What a person sees of another process is followed by asking for the newest value, never pushed as an event, because a window that is still loading and a phone that was asleep miss events.
+- An app in another language keeps one module per boundary and runs the cases in `standard/*.json` against it, as "Add a language" in that README describes.
+- The lint, the library's or the app's own, is on in the check entry. A raw call left on purpose carries its reason beside it.
+- What the app needs and the library lacks is reported to the owner as a change to the library, because a second copy beside it ends the guarantee.
+- Check: add a connection without a deadline and a file write that is not atomic to a feature file, and the check entry fails on both and names the type to use.
+
 ## Development plane
 
 ### D1. One check entry, scoped to the change
@@ -38,6 +51,7 @@ What must hold for each pillar, and the check that proves it. [fixes.md](fixes.m
 
 ### D6. CI does only what the change needs
 
+- The rules, and shared GitHub workflows that check and release an app, are in <https://github.com/okisdev/foundation> (`standard/ci.md` and the README section on checking and releasing). A repository on GitHub calls them at the commit of the latest tag and gives them its own commands. It writes a job of its own only for what they cannot do, and the whole workflow when there is no tag.
 - Docs-only changes skip heavy work only where a replay shows a real saving, every required check still reports, and docs do not feed the job.
 - A cache stays only when restore, execution, and save together beat a cold run, and a fresh checkout's timestamps do not invalidate it. Releases take no untrusted cache.
 - A fork cannot obtain signing access or write a trusted cache.
@@ -49,6 +63,7 @@ What must hold for each pillar, and the check that proves it. [fixes.md](fixes.m
 - One command refuses a dirty tree, an unpushed head, or a version not above the published one. It verifies the commit it ships, by D2's record or by running the gate, times each phase, and runs long external waits (store processing) in the background with a status command.
 - Read the platform's deployments list first, so that the guard matches how deploys happen, from a laptop or from CI after a merge.
 - A flow outside the repository counts when its refusals are mechanical and the instruction file names the command that has them. `pnpm publish` with a `prepublishOnly` check refuses a dirty, unpushed, or off-branch tree; `npm publish` and `--no-git-checks` skip those refusals.
+- The end to end tests run against the packaged artifact that will be uploaded, in every configuration the product supports, and the upload waits for them. A test that skipped itself counts as failed there, because a build folder and a green skip both hide what a person will download.
 - Check: the refusals fire, and a missing artifact and a wrong digest each block promotion, because an accepted upload is not yet retrievable content or a working consumer.
 
 ### D8. The instruction file points at mechanisms

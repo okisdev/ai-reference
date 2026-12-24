@@ -66,6 +66,7 @@ CI workflows: !`out=$(ls .github/workflows 2>/dev/null | head -10 | tr '\n' ' ')
    - **Command line tool or git hook.** Measure latency per call and, for a global install, the time it adds to unrelated repositories.
 
 6. **Exercise the pillars a timing cannot show**, when they are in scope.
+   - **Boundaries (B1), in every scope.** Run the lint of B1 with the app's own allowances off, or search for raw connections, processes and file writes where it has none yet. Each hit is a place that decides alone, so list them by boundary, and trace two of each kind to what happens when the other side hangs, restarts, or fails halfway.
    - **Local setup (D5).** Start from a clean checkout and an isolated profile, without a maintainer's credentials or production state.
      - With a required setting removed, setup stops before any live connection, with an error that names the setting and the setup entry but not its value.
      - Seed twice around a local edit, through the repository's own seed command: the edit survives and the record counts stay the same.
@@ -96,7 +97,8 @@ CI workflows: !`out=$(ls .github/workflows 2>/dev/null | head -10 | tr '\n' ' ')
 8. **Fix the ranked gaps at their source**, with the recipes in [references/fixes.md](references/fixes.md).
    - Point at the mechanism from the instruction file by replacing the line it supersedes, within that file's own size cap. In a file already over its cap, add no net bytes, and report the overage.
    - Leave work that another session holds alone (dirty files, a running gate, a booted device) and report it. When that session holds the entry point, add a standalone script only if the repository has no entry for that pillar at all; otherwise report the change to make after that work lands.
-   - With `--new`, lay down the development pillars in this order: the instruction file's commands, the check entry, the result cache, the lock, local setup and fixtures, device scripts, CI, the release command. Write the contract's default runtime budgets into the instruction file until a measurement replaces them, and make the R2 to R5 choices the first time the product stores, logs, or reports anything.
+   - In an app that exists, move the boundary that failed last first, and leave the rest listed with a reason.
+   - With `--new`, start with B1: its types and its lint, and the library's example as the first code of the app when the library can be fetched, so that no feature is written before the types it needs. Then lay down the development pillars in this order: the instruction file's commands, the check entry, the result cache, the lock, local setup and fixtures, device scripts, CI, the release command. Write the contract's default runtime budgets into the instruction file until a measurement replaces them, and make the R2 to R5 choices the first time the product stores, logs, or reports anything.
 
 9. **Prove every mechanism you changed** with its check in the contract, such as starting one gate twice at once and watching the second wait and end cached. Then repeat the measurements of steps 4 and 5: only a new measurement in the same state for the same length of time shows that a runtime budget is met.
 
