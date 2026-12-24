@@ -26,6 +26,7 @@ fi
 # Cargo holds the lock while it compiles, but not while tests run or after `cargo run` hands over to the program, so
 # running programs are checked too. The output moves aside before the second check, so that nothing can start from it
 # between that check and the delete. A check that cannot see this very shell proves nothing and counts as in use.
+# It sees the programs of the account that runs it. Working inside the folder keeps the delete there if its path changes.
 if hold sh -c '
     idle() {
         pgrep -x "cargo|cargo-nextest" >/dev/null && return 1
@@ -38,20 +39,20 @@ if hold sh -c '
         printf "%s\n" "$programs" | grep -qx "p$$" || return 1
         ! printf "%s\n" "$programs" | grep -qF "n$1/"
     }
-    aside="${1:?}/.trim"
+    cd "${1:?}" && [ "$(pwd -P)" = "$1" ] || exit 1
     idle "$1" || exit 1
-    rm -rf "$aside"
-    mkdir "$aside"
+    rm -rf ./.trim
+    mkdir .trim
     for part in deps incremental build .fingerprint; do
-        [ ! -e "$1/$part" ] || mv "$1/$part" "$aside/"
+        [ ! -e "$part" ] || mv "$part" .trim/
     done
     if idle "$1"; then
-        rm -rf "$aside"
+        rm -rf ./.trim
     else
-        for part in "$aside"/* "$aside"/.fingerprint; do
-            [ ! -e "$part" ] || mv "$part" "$1/"
+        for part in .trim/* .trim/.fingerprint; do
+            [ ! -e "$part" ] || mv "$part" ./
         done
-        rmdir "$aside"
+        rmdir .trim
         exit 1
     fi
 ' sh "$debug"; then
