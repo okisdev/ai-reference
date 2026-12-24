@@ -10,11 +10,11 @@ while [ $# -gt 0 ]; do
     if [ ! -e "$1" ]; then
         echo "check-size: $1 is missing" >&2
         failed=1
-    elif ! counts=$(find -H "$1" -type f -exec wc -c {} +) || [ -z "$counts" ]; then
+    elif ! counts=$(find -H "$1" -type f -exec sh -c 'for file; do wc -c <"$file" || exit 1; done' sh {} +) || [ -z "$counts" ]; then
         echo "check-size: cannot read all of $1" >&2
         failed=1
     else
-        size=$(printf '%s\n' "$counts" | awk '!/^ *[0-9]+ total$/ { sum += $1 } END { printf "%.0f", sum }')
+        size=$(printf '%s\n' "$counts" | awk '{ sum += $1 } END { printf "%.0f", sum }')
         if [ "$size" -gt "$2" ]; then
             echo "check-size: $1 is $size bytes, over its limit of $2 by $((size - $2)); shrink it, or raise the limit with the reason in the commit" >&2
             failed=1

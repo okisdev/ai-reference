@@ -9,7 +9,7 @@ Rust makes the work cheap and does nothing about work that should not happen. In
 - When the state matters only to answer a request, check it at the request: compare size and modification time, answer from the old state, and reload behind it. That needs no timer and no watcher.
 - Watch the narrowest folder. FSEvents reports the whole tree below a folder even for a watch that is not recursive, so a watch on the home folder wakes the process for every file any program writes there.
 - When the system offers no event, back off up to minutes while nothing changes, and stop while nobody is looking. A periodic resync that only guards against a missed event runs every few minutes, not every few seconds.
-- With `AsyncFd`, read through the guard's `try_io`, which clears the readiness when the read returns `WouldBlock`. Reading the descriptor directly leaves it set unless the code calls `clear_ready`, and the task then spins at full speed on a descriptor that has nothing left.
+- With `AsyncFd`, wait for one interest and read through the guard's `try_io`, which clears the readiness when the read returns `WouldBlock`. Reading the descriptor directly leaves it set unless the code calls `clear_ready`, and the task then spins at full speed on a descriptor that has nothing left.
 - On a busy event stream, drop what does not matter from the raw bytes, before allocating or calling `stat`.
 - Check: ten idle minutes of the installed build show near zero CPU and no steady writes.
 

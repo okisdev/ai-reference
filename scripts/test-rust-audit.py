@@ -89,6 +89,9 @@ class AuditTests(Fixture):
             ("build.sh", "cargo build --locked --release --target-dir /tmp/other/target\n", "stores its own copy"),
             ("release.sh", "cargo +1.99.1 build -r -p app\n", "without --locked"),
             ("release.sh", "cargo build --profile dist -p app\n", "without --locked"),
+            ("release.sh", "cargo --offline build --release -p app\n", "without --locked"),
+            ("build.sh", "cargo build --locked --release --target-dir ../other/target\n", "stores its own copy"),
+            ("check.sh", "cargo nextest run --profile ci -p engine\n", "mix `-p` with `--workspace`"),
             ("mise.toml", "[tools]\n", "no tracked pin"),
             ("mise.toml", '[tools]\nrust = "stable"\n', "no tracked pin"),
             ("Cargo.toml", root.replace('strip = "symbols"', 'strip = "none"'), "lacks strip"),
@@ -119,12 +122,17 @@ class AuditTests(Fixture):
         self.clean()
         self.write("Cargo.toml", template("toml", "[workspace.lints.clippy]") + 'panic = "abort"\n')
         self.assertNotIn("a crash of the host", self.audit())
-        self.write("build.sh", "cargo rustc --locked --release -p engine \\\n    --lib --crate-type cdylib\n")
-        self.assertIn("a crash of the host", self.audit())
+        for command in ("cargo rustc --locked --release -p engine \\\n    --lib --crate-type cdylib", "cargo rustc --manifest-path crates/engine/Cargo.toml --release --locked --crate-type cdylib", "cd crates/engine && cargo rustc --release --locked --crate-type cdylib"):
+            self.write("build.sh", command + "\n")
+            self.assertIn("a crash of the host", self.audit(), command)
+        self.clean()
+        self.write("crates/bindgen/Cargo.toml", MEMBER.format("bindgen") + '\n[dependencies]\nuniffi = { version = "0.32", features = ["cli"] }\n')
+        self.write("crates/bindgen/src/main.rs", "fn main() {}\n")
+        self.assertIn("(none a match can find)", self.audit())
 
     def test_an_excluded_crate_is_its_own_workspace(self):
         self.clean()
-        self.write("Cargo.toml", template("toml", "[workspace.lints.clippy]").replace("[workspace]\n", '[workspace]\nexclude = ["tools"]\n', 1))
+        self.write("Cargo.toml", template("toml", "[workspace.lints.clippy]").replace("[workspace]\n", '[workspace]\nexclude = ["./tools"]\n', 1))
         self.write("tools/Cargo.toml", '[package]\nname = "tools"\nversion = "0.1.0"\n\n[lints.clippy]\nall = "warn"\n\n[profile.dev]\ndebug = 1\n')
         self.write("tools/src/lib.rs", "")
         self.assertIn("(none a match can find)", self.audit())
@@ -134,6 +142,9 @@ class AuditTests(Fixture):
         (self.root / "mise.toml").unlink()
         self.write("rust-toolchain", "1.99.1\n")
         self.write("release.sh", "cargo build --release -p app \\\n    --locked\n")
+        self.assertIn("(none a match can find)", self.audit())
+        (self.root / "rust-toolchain").unlink()
+        self.write("rust-toolchain.toml", "[toolchain]\nchannel = '1.99.1'\n")
         self.assertIn("(none a match can find)", self.audit())
 
     def test_many_integration_binaries(self):
@@ -189,7 +200,8 @@ class ScriptTests(Fixture):
             self.run_script("trim-target.sh", self.root / "target", 0, env=self.path_without_cargo(answer))
             self.assertTrue(old.exists(), answer)
             shutil.rmtree(self.root / "tools")
-        self.assertEqual(self.run_script("trim-target.sh", self.root / "target", "1GB").returncode, 2)
+        for cap in ("1GB", "010"):
+            self.assertEqual(self.run_script("trim-target.sh", self.root / "target", cap).returncode, 2)
         self.assertTrue(old.exists())
 
     def test_trim_never_follows_a_link(self):
@@ -197,27 +209,39 @@ class ScriptTests(Fixture):
         other = self.root / "other"
         other.mkdir()
         (other / "target").symlink_to(self.root / "target")
-        result = self.run_script("trim-target.sh", other / "target", 0, env=self.path_without_cargo(1))
-        self.assertTrue(old.exists())
+        idle = self.path_without_cargo(1)
+        for spelling in ("target", "target/", "target/."):
+            result = self.run_script("trim-target.sh", f"{other}/{spelling}", 0, env=idle)
+            self.assertTrue(old.exists(), spelling)
+            self.assertIn("left it alone", result.stderr)
+        self.run_script("trim-target.sh", "./target/", 0, env=idle, cwd=self.root)
+        self.assertFalse(old.exists())
+
+    def test_trim_puts_the_output_back_when_a_run_starts_meanwhile(self):
+        old = self.target()
+        fingerprint = self.write("target/debug/.fingerprint/a", "")
+        env = self.path_without_cargo(1)
+        (self.root / "tools/pgrep").write_text(f'#!/bin/sh\n[ -e "{self.root}/asked" ] && exit 0\ntouch "{self.root}/asked"\nexit 1\n')
+        result = self.run_script("trim-target.sh", self.root / "target", 0, env=env)
         self.assertIn("left it alone", result.stderr)
+        self.assertTrue(old.exists() and fingerprint.exists())
+        self.assertFalse((self.root / "target/debug/.trim").exists())
 
     def test_trim_leaves_a_program_started_from_the_folder_alone(self):
         idle = self.path_without_cargo(1)
         old = self.target()
         program = self.root / "target/debug/deps/suite-1"
-        if sys.platform == "darwin":  # macOS kills a copied system program
-            subprocess.run(["cc", "-x", "c", "-o", program, "-"], input="#include <unistd.h>\nint main(void) { return sleep(30); }\n", text=True, check=True)
-        else:
-            shutil.copy(shutil.which("sleep"), program)
-        running = subprocess.Popen([program, "30"])
+        source = "#include <unistd.h>\nint main(void) { write(1, \"up\", 2); sleep(60); return 0; }\n"
+        subprocess.run(["cc", "-x", "c", "-o", program, "-"], input=source, text=True, check=True)
+        running = subprocess.Popen([program], stdout=subprocess.PIPE)
         try:
-            self.assertIsNone(running.poll())
+            self.assertEqual(running.stdout.read(2), b"up")
             result = self.run_script("trim-target.sh", self.root / "target", 0, env=idle)
             self.assertTrue(old.exists())
             self.assertIn("is running", result.stderr)
         finally:
             running.kill()
-            running.wait()
+            running.communicate()
         self.run_script("trim-target.sh", self.root / "target", 0, env=idle)
         self.assertFalse(old.exists())
 
@@ -245,6 +269,8 @@ class ScriptTests(Fixture):
         self.assertEqual(self.run_script("check-size.sh", self.root / "absent", 1).returncode, 1)
         self.assertEqual(self.run_script("check-size.sh", binary).returncode, 2)
         self.assertEqual(self.run_script("check-size.sh", binary, "1MB").returncode, 2)
+        self.write("total", "x" * 100)
+        self.assertEqual(self.run_script("check-size.sh", "total", 1, cwd=self.root).returncode, 1)
         link = self.root / "link"
         link.symlink_to(binary)
         self.assertEqual(self.run_script("check-size.sh", link, 99).returncode, 1)

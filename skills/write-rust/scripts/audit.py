@@ -76,7 +76,7 @@ def root_of(manifest):
     while True:
         if folder in workspaces:
             excluded = (manifests[workspaces[folder]]["workspace"].get("exclude") or []) if folder != home else []
-            if not any((home + "/").startswith(join(folder, e).rstrip("/") + "/") for e in excluded):
+            if not any((home + "/").startswith(os.path.normpath(os.path.join(folder, e)) + "/") for e in excluded):
                 return folder
         if not folder:
             return os.path.dirname(manifest)
@@ -98,7 +98,7 @@ for f in tracked:
     for number, line in enumerate(whole.splitlines(), 1):
         plain = re.sub(r"\$[({]CARGO[)}]", "cargo", re.sub(r"[\"',\[\]]+", " ", line))
         for found in re.findall(r"\bcargo\s+(?:\+\S+\s+|-\S+\s+)*(?:build|test|check|clippy|nextest|run|rustc)\b[^|;&`]*", plain):
-            commands.append((f"{f}:{number}", re.sub(r"^cargo (?:\+\S+ )?", "cargo ", " ".join(found.split()))))
+            commands.append((f"{f}:{number}", re.sub(r"^cargo (?:[+-]\S+ )*", "cargo ", " ".join(found.split()))))
 
 
 def features(dependency):
@@ -116,7 +116,7 @@ def dependencies(data):
 def pinned(f):
     text = read(f)
     if "rust-toolchain" in f:
-        return bool(re.search(r'^\s*(?:channel\s*=\s*")?(?:nightly-|beta-)?\d', text, re.M))
+        return bool(re.search(r'^\s*(?:channel\s*=\s*[\"\'])?(?:nightly-|beta-)?\d', text, re.M))
     if f.endswith(".tool-versions"):
         return bool(re.search(r"^rust\s+(?:nightly-)?\d", text, re.M))
     tool = (toml(f).get("tools") or {}).get("rust")
@@ -125,7 +125,7 @@ def pinned(f):
 
 
 def optimized(command):
-    chosen = re.search(r"--(?:cargo-)?profile[ =](\S+)", command)
+    chosen = re.search(r"--cargo-profile[ =](\S+)" if command.startswith("cargo nextest") else r"--profile[ =](\S+)", command)
     return bool(re.search(r"\s(--release|-r)(\s|$)", command)) or bool(chosen and chosen[1] not in ("dev", "test"))
 
 
@@ -136,7 +136,7 @@ def tree(folder, *selection):
     crates = collections.defaultdict(set)
     for line in out.splitlines():
         crate, bar, enabled = line.replace(" (*)", "").partition("|")
-        if bar and "(/" not in crate:
+        if bar:
             crates[crate.replace(" (proc-macro)", "")].add(enabled)
     return crates
 
@@ -170,7 +170,9 @@ for folder in sorted(members):
         kinds = set(lib.get("crate-type") or lib.get("crate_type") or [])
         native = kinds & {"staticlib", "cdylib"}
         binary = bool(crate.get("bin")) or any(t.startswith(join(here, "src/main.rs")) or t.startswith(join(here, "src/bin/")) for t in tracked)
-        chosen = any(re.search(r"--crate-type[ =]\S*(staticlib|cdylib)", c) and re.search(rf"(-p|--package)[ =]{re.escape(name)}(\s|$)|(-p|--package)[ =]\$", c) for _, c in commands)
+        library = bool(lib) or join(here, "src/lib.rs") in tracked
+        shipped = [c for _, c in commands if library and re.search(r"--crate-type[ =]\S*(staticlib|cdylib)", c)]
+        chosen = any(re.search(rf"(-p|--package)[ =]({re.escape(name)}(\s|$)|\$)", c) or f in c or not re.search(r"\s(-p|--package|--manifest-path)\b", c) for c in shipped)
         ships = ships or binary or bool(native) or chosen
         uses = dependencies(crate)
         shared = (data.get("workspace") or {}).get("dependencies") or {}
@@ -178,7 +180,7 @@ for folder in sorted(members):
         bound = bound or bool((native or chosen) and {"uniffi", "pyo3"} & set(uses))
         if native and kinds & {"lib", "rlib"}:
             add("size", f, f"{name} mixes crate types ({', '.join(sorted(kinds))}), so cargo drops LTO for all of them; keep `lib` and choose the shipped type with `cargo rustc --crate-type`")
-        if native and enabled.get("uniffi", set()) & {"cli", "bindgen"}:
+        if (native or chosen) and enabled.get("uniffi", set()) & {"cli", "bindgen"}:
             add("build", f, f"{name} ships with the uniffi generator's features, so every target compiles the generator; move it to its own crate")
         if "full" in enabled.get("tokio", set()):
             add("build", f, f"{name} enables tokio's `full`; name the features it uses")
@@ -270,7 +272,8 @@ for where, command in commands:
     if variable:
         assigned = re.search(rf"^\s*(?:export\s+)?{variable[1]}=(\S+)", read(where.rsplit(":", 1)[0]), re.M)
         folder = assigned[1].strip("\"'") if assigned else folder
-    if not re.search(r"(^|/)target/?$", folder) or (os.path.isabs(folder) and not folder.startswith(top + "/")):
+    own = {os.path.join(top, workspace, "target") for workspace in members} | {join(workspace, "target") for workspace in members}
+    if folder.rstrip("/") not in own and not re.fullmatch(r"(\$\{?\w+\}?/|\$\(.*\)/|(\.\.?/)+)?target/?", folder):
         add("disk", where, f"--target-dir {chosen[1]} compiles and stores its own copy of every dependency")
 
 print("\n## Findings\n")

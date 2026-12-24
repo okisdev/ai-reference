@@ -4,13 +4,15 @@
 set -eu
 target="${1:-target}"
 cap_gb="${2:-10}"
-case "$cap_gb" in '' | *[!0-9]*) echo "trim-target: the cap is a whole number of GB, not $cap_gb" >&2; exit 2 ;; esac
+case "$cap_gb" in '' | *[!0-9]* | 0?*) echo "trim-target: the cap is a whole number of GB, not $cap_gb" >&2; exit 2 ;; esac
 [ -f "$target/debug/.cargo-lock" ] || exit 0
-if [ -L "$target" ] || [ -L "$target/debug" ] || [ ! -f "$target/CACHEDIR.TAG" ]; then
+named=$(cd "$target" && pwd -L)
+real=$(cd "$target" && pwd -P)
+if [ "$real" != "$(cd "$(dirname "$named")" && pwd -P)/$(basename "$named")" ] || [ -L "$real/debug" ] || [ ! -f "$real/CACHEDIR.TAG" ]; then
     echo "trim-target: $target is a link or not a folder cargo made; left it alone" >&2
     exit 0
 fi
-debug=$(cd "$target/debug" && pwd -P)
+debug="$real/debug"
 size_kb=$(du -sk "$debug" | cut -f1)
 [ "$size_kb" -gt $((cap_gb * 1048576)) ] || exit 0
 if command -v lockf >/dev/null 2>&1; then
@@ -21,16 +23,39 @@ else
     echo "trim-target: neither lockf nor flock is available; $debug is $((size_kb / 1048576)) GB" >&2
     exit 0
 fi
-# Cargo locks the folder while it compiles and releases it while tests run or `cargo run` hands over to the program,
-# so the lock alone is not enough. Only pgrep's 1 means that nothing matched; any other status is a match or an error.
+# Cargo holds the lock while it compiles, but not while tests run or after `cargo run` hands over to the program, so
+# running programs are checked too. The output moves aside before the second check, so that nothing can start from it
+# between that check and the delete. A check that cannot see this very shell proves nothing and counts as in use.
 if hold sh -c '
-    pgrep -x "cargo|cargo-nextest" >/dev/null && exit 1
-    [ $? -eq 1 ] || exit 1
-    if [ -d /proc/self ]; then running=$(ls -l /proc/[0-9]*/exe 2>/dev/null || :); else running=$(lsof -a -u "$(id -u)" -d txt -Fn 2>/dev/null) || [ -n "$running" ] || exit 1; fi
-    printf "%s\n" "$running" | grep -qF "$1/" && exit 1
-    rm -rf "${1:?}/deps" "${1:?}/incremental" "${1:?}/build" "${1:?}/.fingerprint"
+    idle() {
+        pgrep -x "cargo|cargo-nextest" >/dev/null && return 1
+        [ $? -eq 1 ] || return 1
+        if [ -e "/proc/$$/exe" ]; then
+            programs=$(for link in /proc/[0-9]*/exe; do printf "p%s\nn%s\n" "$(basename "${link%/exe}")" "$(readlink "$link" 2>/dev/null)"; done)
+        else
+            programs=$(lsof -a -u "$(id -u)" -d txt -Fpn 2>/dev/null) || :
+        fi
+        printf "%s\n" "$programs" | grep -qx "p$$" || return 1
+        ! printf "%s\n" "$programs" | grep -qF "n$1/"
+    }
+    aside="${1:?}/.trim"
+    idle "$1" || exit 1
+    rm -rf "$aside"
+    mkdir "$aside"
+    for part in deps incremental build .fingerprint; do
+        [ ! -e "$1/$part" ] || mv "$1/$part" "$aside/"
+    done
+    if idle "$1"; then
+        rm -rf "$aside"
+    else
+        for part in "$aside"/* "$aside"/.fingerprint; do
+            [ ! -e "$part" ] || mv "$part" "$1/"
+        done
+        rmdir "$aside"
+        exit 1
+    fi
 ' sh "$debug"; then
     echo "trim-target: cleared $((size_kb / 1048576)) GB from $debug"
 else
-    echo "trim-target: cargo or a program from $debug is running; left it alone" >&2
+    echo "trim-target: cargo or a program from $debug is running, or that cannot be checked; left it alone" >&2
 fi
