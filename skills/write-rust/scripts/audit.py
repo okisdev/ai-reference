@@ -3,7 +3,8 @@
 
 usage: audit.py [path] [--tree]
 Findings are leads for the judgment in SKILL.md, never verdicts: read each one before acting on it.
---tree also asks cargo which dependencies a `-p` build compiles again after a `--workspace` build. It runs offline.
+--tree also asks cargo which dependencies a `-p` build compiles again after a `--workspace` build, and whether two crypto
+libraries ship. It runs offline, and it runs cargo under the repository's own configuration, so use it on code you trust.
 Tracked and untracked (not ignored) files are both read, so a pass sees its own uncommitted fixes.
 """
 import collections
@@ -71,10 +72,12 @@ workspaces = {os.path.dirname(f): f for f, data in manifests.items() if "workspa
 
 
 def root_of(manifest):
-    folder = os.path.dirname(manifest)
+    home = folder = os.path.dirname(manifest)
     while True:
         if folder in workspaces:
-            return folder
+            excluded = (manifests[workspaces[folder]]["workspace"].get("exclude") or []) if folder != home else []
+            if not any((home + "/").startswith(join(folder, e).rstrip("/") + "/") for e in excluded):
+                return folder
         if not folder:
             return os.path.dirname(manifest)
         folder = os.path.dirname(folder)
@@ -91,10 +94,11 @@ commands = []
 for f in tracked:
     if not runner.search(f):
         continue
-    for number, line in enumerate(read(f).splitlines(), 1):
+    whole = re.sub(r"\\\n((?:.*\\\n)*.*)", lambda m: " " + m[1].replace("\\\n", " ") + "\n" * m[0].count("\n"), read(f))
+    for number, line in enumerate(whole.splitlines(), 1):
         plain = re.sub(r"\$[({]CARGO[)}]", "cargo", re.sub(r"[\"',\[\]]+", " ", line))
         for found in re.findall(r"\bcargo\s+(?:\+\S+\s+|-\S+\s+)*(?:build|test|check|clippy|nextest|run|rustc)\b[^|;&`]*", plain):
-            commands.append((f"{f}:{number}", " ".join(found.split())))
+            commands.append((f"{f}:{number}", re.sub(r"^cargo (?:\+\S+ )?", "cargo ", " ".join(found.split()))))
 
 
 def features(dependency):
@@ -102,8 +106,27 @@ def features(dependency):
 
 
 def dependencies(data):
-    tables = [data, *(data.get("target") or {}).values()]
-    return {name: spec for table in tables for name, spec in (table.get("dependencies") or {}).items()}
+    found = collections.defaultdict(list)
+    for table in [data, *(data.get("target") or {}).values()]:
+        for name, spec in (table.get("dependencies") or {}).items():
+            found[name].append(spec)
+    return found
+
+
+def pinned(f):
+    text = read(f)
+    if "rust-toolchain" in f:
+        return bool(re.search(r'^\s*(?:channel\s*=\s*")?(?:nightly-|beta-)?\d', text, re.M))
+    if f.endswith(".tool-versions"):
+        return bool(re.search(r"^rust\s+(?:nightly-)?\d", text, re.M))
+    tool = (toml(f).get("tools") or {}).get("rust")
+    tool = tool[0] if isinstance(tool, list) and tool else tool
+    return bool(re.match(r"(?:nightly-)?\d", str(tool.get("version", "") if isinstance(tool, dict) else tool or "")))
+
+
+def optimized(command):
+    chosen = re.search(r"--(?:cargo-)?profile[ =](\S+)", command)
+    return bool(re.search(r"\s(--release|-r)(\s|$)", command)) or bool(chosen and chosen[1] not in ("dev", "test"))
 
 
 def tree(folder, *selection):
@@ -119,9 +142,9 @@ def tree(folder, *selection):
 
 
 print(f"# Rust audit: {top}\n")
-pins = [f for f in tracked if re.search(r"(^|/)(rust-toolchain(\.toml)?|\.?mise\.toml|\.tool-versions)$", f) and re.search(r"channel|^\s*rust\b", read(f), re.M)]
+pins = [f for f in tracked if re.search(r"(^|/)(rust-toolchain(\.toml)?|\.?mise\.toml|\.tool-versions)$", f) and pinned(f)]
 if not pins:
-    add("toolchain", ".", "no tracked toolchain pin; two versions in one target folder compile everything twice")
+    add("toolchain", ".", "no tracked pin of a toolchain version; two versions in one target folder compile everything twice, and a floating one changes the lints")
 print("- Toolchain pin: " + (", ".join(pins) or "(none)"))
 gated = collections.Counter(a or b for a, b in re.findall(r"target_os\s*=\s*\"(\w+)\"|cfg\((?:not\()?(windows|unix)\b", "\n".join(read(f) for f in tracked if f.endswith(".rs"))))
 if gated:
@@ -147,11 +170,12 @@ for folder in sorted(members):
         kinds = set(lib.get("crate-type") or lib.get("crate_type") or [])
         native = kinds & {"staticlib", "cdylib"}
         binary = bool(crate.get("bin")) or any(t.startswith(join(here, "src/main.rs")) or t.startswith(join(here, "src/bin/")) for t in tracked)
-        ships = ships or binary or bool(native)
+        chosen = any(re.search(r"--crate-type[ =]\S*(staticlib|cdylib)", c) and re.search(rf"(-p|--package)[ =]{re.escape(name)}(\s|$)|(-p|--package)[ =]\$", c) for _, c in commands)
+        ships = ships or binary or bool(native) or chosen
         uses = dependencies(crate)
         shared = (data.get("workspace") or {}).get("dependencies") or {}
-        enabled = {d: set(features(spec)) | (set(features(shared.get(d))) if isinstance(spec, dict) and spec.get("workspace") else set()) for d, spec in uses.items()}
-        bound = bound or bool(native and {"uniffi", "pyo3"} & set(uses))
+        enabled = {d: {feature for spec in specs for source in (spec, shared.get(d) if isinstance(spec, dict) and spec.get("workspace") else None) for feature in features(source)} for d, specs in uses.items()}
+        bound = bound or bool((native or chosen) and {"uniffi", "pyo3"} & set(uses))
         if native and kinds & {"lib", "rlib"}:
             add("size", f, f"{name} mixes crate types ({', '.join(sorted(kinds))}), so cargo drops LTO for all of them; keep `lib` and choose the shipped type with `cargo rustc --crate-type`")
         if native and enabled.get("uniffi", set()) & {"cli", "bindgen"}:
@@ -167,7 +191,7 @@ for folder in sorted(members):
             add("test", join(here, "tests"), f"{len(binaries)} test binaries that each link every dependency; merge them under tests/it/main.rs when a rebuild after `touch` spends seconds linking")
 
     if ships:
-        missing = [text for text, ok in (("lto", release.get("lto") not in (None, False, "off")), ("codegen-units = 1", release.get("codegen-units") == 1), ("strip", bool(release.get("strip")))) if not ok]
+        missing = [text for text, ok in (("lto", release.get("lto") not in (None, False, "off")), ("codegen-units = 1", release.get("codegen-units") == 1), ("strip", release.get("strip") not in (None, False, "none"))) if not ok]
         if missing:
             add("size", root, ("no [profile.release]" if not release else "[profile.release] lacks " + ", ".join(missing)) + "; a size limit and measured settings belong here")
         elif release.get("lto") == "thin":
@@ -195,11 +219,10 @@ for folder in sorted(members):
         add("code", root, f"{queues} unbounded channels; check that no client can grow one")
     names = {name for name, _ in locked}
     if {"ring", "aws-lc-sys"} <= names:
-        whole = run(["cargo", "tree", "--offline", "--locked", "--workspace", "--target", "all", "--prefix", "none", "-e", "normal", "-f", "{p}"], os.path.join(top, folder))
-        if whole is None:
-            add("size", join(folder, "Cargo.lock"), "both ring and aws-lc-sys are locked; `cargo tree -e normal -i <each>` shows whether both ship")
-        elif re.search(r"^ring v", whole, re.M) and re.search(r"^aws-lc-sys v", whole, re.M):
-            add("size", join(folder, "Cargo.lock"), "both ring and aws-lc-sys ship; `cargo tree -e normal -i <each>` names the dependencies to align")
+        used = run(["cargo", "tree", "--offline", "--locked", "--workspace", "--prefix", "none", "-e", "normal", "-f", "{p}"], os.path.join(top, folder)) if want_tree else None
+        here = {name for name in ("ring", "aws-lc-sys") if used and re.search(rf"^{name} v", used, re.M)}
+        if used is None or len(here) == 2:
+            add("size", join(folder, "Cargo.lock"), "both ring and aws-lc-sys are " + ("in this system's build" if here else "locked") + "; `cargo tree -e normal --target <triple> -i <each>` shows what brings each one into a build")
 
     target = os.path.join(top, folder, "target")
     if os.path.isdir(target):
@@ -229,15 +252,15 @@ elif not any("clippy" in command and "--all-targets" in command for _, command i
     add("lint", ".", "clippy never runs with --all-targets, so test code is unchecked")
 apart = {f for f in {where.rsplit(":", 1)[0] for where, _ in commands} if "CARGO_TARGET_DIR" in read(f)}
 pruned = {f for f in {where.rsplit(":", 1)[0] for where, _ in commands} if re.search(r"\bsed\b.*members", read(f))}
-debug = [(where, command) for where, command in commands if "--release" not in command and "--profile" not in command and "clippy" not in command and not command.startswith("cargo run") and where.rsplit(":", 1)[0] not in apart]
+debug = [(where, command) for where, command in commands if not optimized(command) and "clippy" not in command and not command.startswith("cargo run") and where.rsplit(":", 1)[0] not in apart]
 one = next((c for c in debug if re.search(r"\s(-p|--package)\b", c[1])), None)
 every = next((c for c in debug if re.search(r"\s(--workspace|--all)(\s|$)", c[1])), None)
 if one and every:
-    add("build", one[0], f"development commands mix `-p` with `--workspace` ({every[0]}), so shared dependencies compile once for each; use one selection and filter")
+    add("build", one[0], f"development commands mix `-p` with `--workspace` ({every[0]}), so a dependency whose features differ between them compiles once for each; use one selection and filter (`--tree` counts them)")
 if any(re.match(r"cargo test\b", command) for _, command in commands) and not any("nextest" in command for _, command in commands):
     add("test", next(where for where, command in commands if command.startswith("cargo test")), "tests run under `cargo test`, where tests share a process and a hang has no limit; references/tests.md says when nextest is worth it")
 for where, command in commands:
-    if re.match(r"cargo (build|rustc)\b.*--release", command) and not re.search(r"--(locked|frozen)\b", command) and not where.split(":")[0].endswith(".md") and where.rsplit(":", 1)[0] not in pruned:
+    if re.match(r"cargo (build|rustc)\b", command) and optimized(command) and not re.search(r"--(locked|frozen)\b", command) and not where.split(":")[0].endswith(".md") and where.rsplit(":", 1)[0] not in pruned:
         add("release", where, "a release build without --locked can ship versions nobody tested: " + command[:90])
     chosen = re.search(r"--target-dir[ =](\S+)", command)
     if not chosen:
@@ -247,7 +270,7 @@ for where, command in commands:
     if variable:
         assigned = re.search(rf"^\s*(?:export\s+)?{variable[1]}=(\S+)", read(where.rsplit(":", 1)[0]), re.M)
         folder = assigned[1].strip("\"'") if assigned else folder
-    if not re.search(r"(^|/)target/?$", folder):
+    if not re.search(r"(^|/)target/?$", folder) or (os.path.isabs(folder) and not folder.startswith(top + "/")):
         add("disk", where, f"--target-dir {chosen[1]} compiles and stores its own copy of every dependency")
 
 print("\n## Findings\n")

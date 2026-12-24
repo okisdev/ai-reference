@@ -35,7 +35,7 @@ slow-timeout = { period = "30s", terminate-after = 4 }
 
 - Bind port 0 and hand the listener itself to the code. Picking a free port and binding it later loses the race under load.
 - A test that must rebind a port retries until a deadline, because macOS can hold a port that was just closed.
-- Read whole frames with `read_exact`. A single `read` can return part of one. An expired read timeout surfaces as `WouldBlock`, so treat it as "not yet" and keep waiting.
+- Read whole frames, because a single `read` can return part of one. `read_exact` does it on a blocking socket, with a read timeout that is generous and ends the test. It loses the bytes it already took when that timeout expires (`WouldBlock`), so a reader that keeps waiting loops on `read` and keeps its own offset.
 - `kill()` returns before the process is gone. Wait for its exit before asserting on what it held.
 
 ## A test that fails only under load

@@ -9,7 +9,7 @@ Rust makes the work cheap and does nothing about work that should not happen. In
 - When the state matters only to answer a request, check it at the request: compare size and modification time, answer from the old state, and reload behind it. That needs no timer and no watcher.
 - Watch the narrowest folder. FSEvents reports the whole tree below a folder even for a watch that is not recursive, so a watch on the home folder wakes the process for every file any program writes there.
 - When the system offers no event, back off up to minutes while nothing changes, and stop while nobody is looking. A periodic resync that only guards against a missed event runs every few minutes, not every few seconds.
-- With `AsyncFd`, read until `WouldBlock` so that readiness clears. Otherwise the task spins at full speed on a descriptor that has nothing left.
+- With `AsyncFd`, read through the guard's `try_io`, which clears the readiness when the read returns `WouldBlock`. Reading the descriptor directly leaves it set unless the code calls `clear_ready`, and the task then spins at full speed on a descriptor that has nothing left.
 - On a busy event stream, drop what does not matter from the raw bytes, before allocating or calling `stat`.
 - Check: ten idle minutes of the installed build show near zero CPU and no steady writes.
 
@@ -30,5 +30,5 @@ Rust makes the work cheap and does nothing about work that should not happen. In
 
 ## Panics
 
-- Under `unwind`, a panic ends one thread or task and the process lives on without it, which looks like a hang. A supervised process uses `abort`, so that its supervisor sees an exit and restarts it.
+- Under `unwind`, a panic outside the main thread ends one thread or task and the process lives on without it, which looks like a hang. A supervised process uses `abort`, so that its supervisor sees an exit and restarts it.
 - Code behind bindings returns an error for anything input can cause, and leaves panics for bugs.

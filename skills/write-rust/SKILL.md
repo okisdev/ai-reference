@@ -37,7 +37,7 @@ Cargo commands: !`out=$(git ls-files 2>/dev/null | grep -E '(^|/)(Makefile|justf
    d="${CLAUDE_SKILL_DIR}"; python3 -I "${d:-$HOME/.agents/skills/write-rust}/scripts/audit.py" <path>
    ```
 
-   It prints the facts of each workspace and the gaps a match can find. Leave vendored sources and recorded test evidence as they are. Add `--tree` when its commands mix `-p` with `--workspace`, to count the dependencies each selection compiles again. A finding is a lead: read the code and the build scripts before acting on it.
+   It prints the facts of each workspace and the gaps a match can find. Leave vendored sources and recorded test evidence as they are. Add `--tree` in a repository you trust, because it runs cargo there: it counts the dependencies that `-p` and `--workspace` compile apart, and tells whether two crypto libraries ship. A finding is a lead: read the code and the build scripts before acting on it.
 
 4. **Measure what the complaint names**, and keep each number with the command that produced it. Without a complaint, measure every row that applies, because the worst cost is often one nobody has noticed. When another build is running, wait for it or label the timing as loaded.
 
@@ -60,7 +60,7 @@ Cargo commands: !`out=$(git ls-files 2>/dev/null | grep -E '(^|/)(Makefile|justf
    - **A profile or crate type.** `cargo rustc ... -v` shows the flag on the final crate's `rustc` line, and the stripped artifact is smaller than before.
    - **`opt-level = "s"`.** The product's own benchmark or slowest user action holds, and the suite passes under the shipped profile (`cargo nextest run --cargo-profile <name>`). Without a benchmark, write a temporary one first, or leave the crate at `3`.
    - **A stripped dynamic library.** The system it ships to loads the file, because a file can be smaller, signed, and still refused.
-   - **A panic setting, crate type, or binding.** Build the shipping archive of every platform, because a link that passes on one target or in a debug build can fail on another. Run the consumers' tests, and trigger one panic across the boundary: a structured argument with a truncated buffer does it.
+   - **A panic setting, crate type, or binding.** Build the shipping archive of every platform, because a link that passes on one target or in a debug build can fail on another. Run the consumers' tests, and call a temporary exported function that panics, because the bindings turn bad input into an error without one.
    - **A lint, a size limit, or a cap.** Plant the fault it exists for and watch it fail, then restore.
    - **A speedup.** Time the same command from the same cache state, at a comparable load.
 
@@ -75,6 +75,6 @@ Cargo commands: !`out=$(git ls-files 2>/dev/null | grep -E '(^|/)(Makefile|justf
 ### Rules
 
 - Never delete, skip, or retry a test to make a build or a gate pass. An unneeded or slow test is a finding (`prune-tests` when installed).
-- Never run `cargo clean` or delete inside `target` while another session builds or tests, because it loses its work. Cargo holds no lock while tests run, so the trim script also looks for a running cargo.
+- Never run `cargo clean` or delete inside `target` while another session builds or tests, because it loses its work. Cargo holds no lock while tests run, so the trim script also looks for a running cargo and for programs started from the folder.
 - Never change the public API, default features, edition, minimum Rust version, or panic behavior of a published crate as part of a cleanup. Report it for the owner.
 - Never add a dependency for what the standard library or a crate already in the tree does.

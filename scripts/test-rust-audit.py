@@ -1,5 +1,6 @@
 """Exercise write-rust's audit.py, trim-target.sh and check-size.sh against temporary repositories."""
 
+import os
 import re
 import shutil
 import subprocess
@@ -85,7 +86,13 @@ class AuditTests(Fixture):
             ("Makefile", "check:\n\tcargo clippy --workspace --all-targets\n\tcargo test --workspace\n", "tests share a process"),
             ("check.py", 'run(["cargo", "nextest", "run", "-p", name])\n', "mix `-p` with `--workspace`"),
             ("build.sh", "cargo build --locked --release --target-dir /tmp/other\n", "stores its own copy"),
-            ("mise.toml", "[tools]\n", "no tracked toolchain pin"),
+            ("build.sh", "cargo build --locked --release --target-dir /tmp/other/target\n", "stores its own copy"),
+            ("release.sh", "cargo +1.99.1 build -r -p app\n", "without --locked"),
+            ("release.sh", "cargo build --profile dist -p app\n", "without --locked"),
+            ("mise.toml", "[tools]\n", "no tracked pin"),
+            ("mise.toml", '[tools]\nrust = "stable"\n', "no tracked pin"),
+            ("Cargo.toml", root.replace('strip = "symbols"', 'strip = "none"'), "lacks strip"),
+            ("crates/engine/Cargo.toml", engine + '\n[dependencies]\ntokio = { version = "1", features = ["full"] }\n\n[target."cfg(windows)".dependencies]\ntokio = { version = "1", features = ["net"] }\n', "tokio's `full`"),
         ]
         for name, content, expected in gaps:
             with self.subTest(expected):
@@ -108,6 +115,27 @@ class AuditTests(Fixture):
         self.write("crates/engine/Cargo.toml", MEMBER.format("engine") + '\n[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\npyo3 = "0.29"\n')
         self.assertIn("a crash of the host", self.audit())
 
+    def test_a_crate_type_chosen_in_a_build_script_counts_as_shipped(self):
+        self.clean()
+        self.write("Cargo.toml", template("toml", "[workspace.lints.clippy]") + 'panic = "abort"\n')
+        self.assertNotIn("a crash of the host", self.audit())
+        self.write("build.sh", "cargo rustc --locked --release -p engine \\\n    --lib --crate-type cdylib\n")
+        self.assertIn("a crash of the host", self.audit())
+
+    def test_an_excluded_crate_is_its_own_workspace(self):
+        self.clean()
+        self.write("Cargo.toml", template("toml", "[workspace.lints.clippy]").replace("[workspace]\n", '[workspace]\nexclude = ["tools"]\n', 1))
+        self.write("tools/Cargo.toml", '[package]\nname = "tools"\nversion = "0.1.0"\n\n[lints.clippy]\nall = "warn"\n\n[profile.dev]\ndebug = 1\n')
+        self.write("tools/src/lib.rs", "")
+        self.assertIn("(none a match can find)", self.audit())
+
+    def test_pins_and_continued_commands_are_read_whole(self):
+        self.clean()
+        (self.root / "mise.toml").unlink()
+        self.write("rust-toolchain", "1.99.1\n")
+        self.write("release.sh", "cargo build --release -p app \\\n    --locked\n")
+        self.assertIn("(none a match can find)", self.audit())
+
     def test_many_integration_binaries(self):
         self.clean()
         for name in "abcd":
@@ -129,6 +157,7 @@ class ScriptTests(Fixture):
 
     def target(self):
         self.write("target/debug/.cargo-lock", "")
+        self.write("target/CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n")
         return self.write("target/debug/deps/old", "x" * 4096)
 
     def path_without_cargo(self, answer):
@@ -154,6 +183,44 @@ class ScriptTests(Fixture):
         self.assertTrue(old.exists())
         self.assertIn("left", result.stderr)
 
+    def test_trim_keeps_the_folder_when_it_cannot_tell(self):
+        old = self.target()
+        for answer in (0, 2, 3):
+            self.run_script("trim-target.sh", self.root / "target", 0, env=self.path_without_cargo(answer))
+            self.assertTrue(old.exists(), answer)
+            shutil.rmtree(self.root / "tools")
+        self.assertEqual(self.run_script("trim-target.sh", self.root / "target", "1GB").returncode, 2)
+        self.assertTrue(old.exists())
+
+    def test_trim_never_follows_a_link(self):
+        old = self.target()
+        other = self.root / "other"
+        other.mkdir()
+        (other / "target").symlink_to(self.root / "target")
+        result = self.run_script("trim-target.sh", other / "target", 0, env=self.path_without_cargo(1))
+        self.assertTrue(old.exists())
+        self.assertIn("left it alone", result.stderr)
+
+    def test_trim_leaves_a_program_started_from_the_folder_alone(self):
+        idle = self.path_without_cargo(1)
+        old = self.target()
+        program = self.root / "target/debug/deps/suite-1"
+        if sys.platform == "darwin":  # macOS kills a copied system program
+            subprocess.run(["cc", "-x", "c", "-o", program, "-"], input="#include <unistd.h>\nint main(void) { return sleep(30); }\n", text=True, check=True)
+        else:
+            shutil.copy(shutil.which("sleep"), program)
+        running = subprocess.Popen([program, "30"])
+        try:
+            self.assertIsNone(running.poll())
+            result = self.run_script("trim-target.sh", self.root / "target", 0, env=idle)
+            self.assertTrue(old.exists())
+            self.assertIn("is running", result.stderr)
+        finally:
+            running.kill()
+            running.wait()
+        self.run_script("trim-target.sh", self.root / "target", 0, env=idle)
+        self.assertFalse(old.exists())
+
     def test_trim_leaves_a_build_alone(self):
         import fcntl
 
@@ -177,6 +244,15 @@ class ScriptTests(Fixture):
         self.assertEqual(self.run_script("check-size.sh", self.root / "bundle", 119).returncode, 1)
         self.assertEqual(self.run_script("check-size.sh", self.root / "absent", 1).returncode, 1)
         self.assertEqual(self.run_script("check-size.sh", binary).returncode, 2)
+        self.assertEqual(self.run_script("check-size.sh", binary, "1MB").returncode, 2)
+        link = self.root / "link"
+        link.symlink_to(binary)
+        self.assertEqual(self.run_script("check-size.sh", link, 99).returncode, 1)
+        (self.root / "empty").mkdir()
+        self.assertEqual(self.run_script("check-size.sh", self.root / "empty", 1).returncode, 1)
+        if os.geteuid():
+            (self.root / "bundle/a").chmod(0)
+            self.assertEqual(self.run_script("check-size.sh", self.root / "bundle", 1000).returncode, 1)
 
 
 if __name__ == "__main__":

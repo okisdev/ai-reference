@@ -77,7 +77,7 @@ A library with `crate-type = ["lib", "staticlib", "cdylib"]` compiles once for a
 - Keep the manifest at `crate-type = ["lib"]`, so that tests and other crates link it normally, and choose the shipped type in the build command:
 
   ```bash
-  cargo rustc -p <crate> --lib --release --target <triple> --crate-type staticlib
+  cargo rustc --locked -p <crate> --lib --release --target <triple> --crate-type staticlib
   ```
 
 - `["staticlib", "cdylib"]` without `lib` does take LTO, but then no integration test or other crate can link it.
@@ -89,7 +89,7 @@ A library with `crate-type = ["lib", "staticlib", "cdylib"]` compiles once for a
 
 ## Bindings
 
-- **Put the generator in its own crate.** A `uniffi-bindgen` binary in the shipped crate turns on the `cli` feature of `uniffi` for the library, so every target compiles the generator's argument parser and templates. Give it a `tools/bindgen` crate with `uniffi = { features = ["cli"] }`, and leave the library on the default features. Build the release with `-p <library>`, because `--workspace` would merge the generator's features back in.
+- **Put the generator in its own crate.** A `uniffi-bindgen` binary in the shipped crate turns on the `cli` feature of `uniffi` for the library, so every target compiles the generator's argument parser and templates. Give it a `tools/bindgen` crate with `uniffi = { workspace = true, features = ["cli"] }`, and leave the library on the default features. Build the release with `-p <library>`, because `--workspace` would merge the generator's features back in.
 - **Generate from an unstripped library.** The generator reads its metadata from the symbol table, which `strip = "symbols"` removes from a Linux or Android `.so`. Point `--library` at the static library or at a debug build for the host.
 - **Keep `panic = "unwind"`.** UniFFI and PyO3 catch a panic at the boundary and raise it as an error in the host. Under `abort` the same panic kills the app.
 - **Link one Rust static library into a final binary.** Two of them each carry the standard library and every shared dependency. Combine them behind one crate where the package layout allows it. Where it does not, LTO makes both export the same standard library symbols, and one platform's linker can refuse what another accepts. Merge each library's Rust objects into one that exports only the interface, on a copy of cargo's output:
@@ -107,7 +107,7 @@ A library with `crate-type = ["lib", "staticlib", "cdylib"]` compiles once for a
 
 ## Build cache
 
-- **Use one selection.** Cargo enables the union of the features its selected packages need, so `-p <crate>` and `--workspace` build different copies of `tokio`, `serde_json`, and everything above them, and alternating them fills the disk. Select the workspace everywhere in development and narrow by filter:
+- **Use one selection.** Cargo enables the union of the features its selected packages need, so when members enable different features of `tokio` or `serde_json`, `-p <crate>` and `--workspace` build different copies of them and of everything above them, and alternating fills the disk. `scripts/audit.py --tree` counts the copies. Select the workspace everywhere in development and narrow by filter:
 
   ```bash
   cargo nextest run --workspace -E 'package(<crate>) & test(<name>)'
@@ -128,7 +128,7 @@ A library with `crate-type = ["lib", "staticlib", "cdylib"]` compiles once for a
   The two checks stay on in the workspace's own crates. In a numeric dependency they can cost more than the missing optimization.
 
 - **Keep the default target folder.** A `--target-dir` per script or a scratch folder per session starts cold and keeps its own copy. `RUSTFLAGS` in the environment also builds a second set, so put flags that must hold under `[target.<triple>]` in `.cargo/config.toml`.
-- **Cap `target/debug`.** Cargo never removes the output of old sources, features, or toolchains, so an active workspace grows past ten times one clean build. Copy `scripts/trim-target.sh` into the gate. It clears the folder past the cap, and only while no cargo is building or testing. Holding cargo's lock alone is not enough, because cargo releases it while tests run.
+- **Cap `target/debug`.** Cargo never removes the output of old sources, features, or toolchains, so an active workspace grows past ten times one clean build. Copy `scripts/trim-target.sh` into the gate. It clears the folder past the cap, and only while no cargo and no program from that folder is running. Holding cargo's lock alone is not enough, because cargo releases it while tests run and when `cargo run` hands over to the program.
 - **Split a crate by what people edit.** A crate is the unit of recompilation, so a client that needs only the types of a large daemon waits for all of it. Move those types to a small crate both depend on.
 
 ## Dependencies
