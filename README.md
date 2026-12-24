@@ -17,7 +17,7 @@ Most work follows one of these paths.
 - **Product journeys** use `design-experience` for app, SDK and CLI flows, `build-web-app` for web features, `localize-app` for languages and `audit-performance` to measure waits.
 - **UI:** `design-system` once, then `build-ui` (or `design-dashboard`, which also chooses charts), `find-icon`, `verify-ui`, `review-ui`, and `sweep-ui`; `mirror-reference` for an outside reference.
 - **Evidence:** `audit-usage` discovers friction, `inspect-db` and `read-source` check specific claims, and `recap-activity` reconstructs a timeline. Use `compare-products` to evaluate alternatives.
-- **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` for development time, CI waits and runner use, and `prune-tests` for expensive tests.
+- **Foundation:** `build-foundation` once per app and again when it drifts, with `speed-up-workflow` for development time, CI waits and runner use, `prune-tests` for expensive tests, and `write-rust` for Rust code and its build setup.
 - **Upkeep:** `refactor-repo`, `prune-tests`, `speed-up-workflow`, `upgrade-deps`, `normalize-md`, `clean-memory`, and `distill-session` to tune the skills from their use.
 
 ### Skills
@@ -147,6 +147,12 @@ Measure where development and CI time goes, fix the largest recurring cost and c
 Set up scoped checks, reliable releases and runtime budgets. Verify safe diagnostics from fault to export.
 
 **Triggers:** "Set up the base layer for this new app", "Our apps keep hitting the same infrastructure problems, clean this one up" ([example](skills/build-foundation/examples/report.md))
+
+#### write-rust
+
+Keep Rust binaries small, builds and tests fast and idle processes quiet. Check each setting on the artifact that ships, and hold the result with lints, size limits and a disk cap.
+
+**Triggers:** "Our Rust binaries are too big and testing is a pain", "Bring this Rust project up to a proper standard" ([example](skills/write-rust/examples/report.md))
 
 #### read-source
 

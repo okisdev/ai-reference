@@ -12,6 +12,7 @@ on:
       - "scripts/test-memory-scripts.py"
       - "scripts/test-measure.py"
       - "scripts/test-episodes.py"
+      - "scripts/test-rust-audit.py"
       - "scripts/test-analyze-ci.py"
       - "scripts/test-interaction.mjs"
       - ".github/workflows/validate-skills.yml"
@@ -33,5 +34,6 @@ jobs:
       - run: python3 scripts/test-memory-scripts.py
       - run: python3 scripts/test-measure.py
       - run: python3 scripts/test-episodes.py
+      - run: python3 scripts/test-rust-audit.py
       - run: python3 scripts/test-analyze-ci.py
       - run: node --test scripts/test-interaction.mjs

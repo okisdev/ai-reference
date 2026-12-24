@@ -2,6 +2,12 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.72] (2026-12-24)
+
+### Added
+
+- write-rust sets one standard for Rust code, builds, tests and shipped size. It scans a workspace for settings that cargo ignores, measures how much of a problem is Rust, and leaves lints, size limits and a disk cap in the repository.
+
 ## [0.0.71] (2026-12-22)
 
 ### Changed
