@@ -2,6 +2,22 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.73] (2026-12-24)
+
+### Added
+
+- build-foundation has a boundary plane: each call, background task, stored value, identity check and shown state goes through one type that decides how it fails, from the [foundation](https://github.com/okisdev/foundation) library where the language has one. A new app starts from the example of its kind (Rust daemon, service, Electron, phone), and an existing app gets a list of the places that decide alone.
+- build-foundation points a repository on GitHub at the shared workflows of foundation, which check and release an app, instead of a pipeline of its own.
+- Eval cases: personal-design takes a kit's values over its own, and treats an Electron app for the Mac as a web surface, and build-ui reads an old design skill's name as the platform part that replaced it.
+- build-foundation requires the end to end tests to run against the artifact that will be uploaded, and counts a skipped one as failed.
+
+### Changed
+
+- personal-design replaces personal-web-design, personal-ios-design and personal-macos-design. The taste, the process and the reject rules are one copy, and each platform adds one file: web (with Electron and Tauri), iOS (with React Native) and macOS. A `DESIGN.md` names the platform, as in `extends: skill:personal-design/web`. The old names in an existing `DESIGN.md` are still read.
+- personal-design leaves values and components to the kit when a product is built on one, and decides what a surface holds and which part fits.
+- design-system and build-ui read `skill:<name>/<platform>` as only the files that skill lists for the platform, and a kit's bare name as the skills and documentation the kit ships.
+- write-rust and build-web-app start a new project with those types instead of leaving the decision to each call.
+
 ## [0.0.72] (2026-12-24)
 
 ### Added

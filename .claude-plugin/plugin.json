@@ -1,7 +1,7 @@
 {
   "name": "okisdev",
   "description": "Personal skills collection by okisdev",
-  "version": "0.0.72",
+  "version": "0.0.73",
   "author": {
     "name": "okisdev"
   },
@@ -45,9 +45,7 @@
     "./skills/build-ui",
     "./skills/review-ui",
     "./skills/sweep-ui",
-    "./skills/personal-web-design",
-    "./skills/personal-macos-design",
-    "./skills/personal-ios-design",
+    "./skills/personal-design",
     "./skills/design-dashboard",
     "./skills/recap-activity"
   ]

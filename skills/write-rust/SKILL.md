@@ -24,7 +24,7 @@ Cargo commands: !`out=$(git ls-files 2>/dev/null | grep -E '(^|/)(Makefile|justf
    |---|---|
    | Write or review Rust code | [references/code.md](references/code.md) and [references/tests.md](references/tests.md) for what the change touches. Report a setup gap in one line and leave it alone. |
    | Add a crate to a workspace | Step 2, then [references/cargo.md](references/cargo.md) for the crate, its crate type, its bindings, and its build and test commands. Add the template's profiles and lints to the root when they are missing, and say what they change for the other crates. Then steps 6 and 7 for what you added; when nothing can run, give the commands that prove it. |
-   | A project that does not exist yet | Step 2, then the template in [references/cargo.md](references/cargo.md), then steps 6 to 8. |
+   | A project that does not exist yet | Step 2, then the template in [references/cargo.md](references/cargo.md) with the library from [Boundaries](references/code.md#boundaries) in it, then steps 6 to 8. |
    | A repository that is too big, too slow, flaky, or due for the standard | Steps 3 to 8. |
 
    An analysis, a "why" question, and `--report` edit no tracked file: take steps 3 and 4, read the reference behind each large share, and go to step 8 with proposals in place of changes. Building in the repository's own `target` is fine.

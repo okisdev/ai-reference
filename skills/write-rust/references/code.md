@@ -1,6 +1,13 @@
-# Rust code that stays fast
+# Rust code that stays fast and fails well
 
 Rust makes the work cheap and does nothing about work that should not happen. In a resident process most of the cost is waking, writing, and holding on, so check a change against these before tuning instructions.
+
+## Boundaries
+
+- A call to something outside, background work, stored state, the identity of a peer, and a state that is shown each go through one type that cannot be used without deciding how it fails. When the project has such types, use them and add no second one.
+- Otherwise use the crate in <https://github.com/okisdev/foundation> by its latest tag: `Call` and `Program` need a deadline, `Work` restarts what died or went silent and rests while something it needs is missing, `Store` needs a version, replaces its file atomically and makes the world match it with `reconcile`, `Identity` compares the unique part, `View` has a state for turned off, and `Latest` lets a client in another process follow it. Its `clippy.toml` joins the project's own, so that a raw connection, process, or file write fails the build.
+- Look the tag up, and never guess one. When there is none, or the crate cannot take the dependency, keep the same decision in one place per boundary.
+- Test every new call against a peer that accepts and never answers, whichever type makes the call, because the deadline that was passed is a decision of the app and not of the library.
 
 ## Idle work
 
