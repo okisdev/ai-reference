@@ -54,9 +54,12 @@ Leave out empty sections.
 ## Inheritance
 
 - `extends:` lines name the systems this one builds on, nearest last. A later system overrides an earlier one rule by rule, and a project file holds only what differs from what it extends.
-- A system is named in one of two ways:
+- A system is named in one of four ways:
   - `<owner>/<repo>:<path>` resolves to a local checkout of `<repo>` beside the current repository or under the same source root, and otherwise through `gh api repos/<owner>/<repo>/contents/<path>` at the default branch. Leave out the owner only for a repository that has no remote, which resolves from a local checkout alone.
   - `skill:<name>` resolves to the `references/` files of that installed skill, read whole.
+  - `skill:<name>/<platform>` resolves to the files that skill lists for the platform, and leaves the other platforms unread. A product on several platforms has one line for each.
+  - `<kit>`, a name alone, is the component kit the product installs, and resolves to the skills and documentation the kit ships.
+- `skill:personal-web-design`, `skill:personal-ios-design` and `skill:personal-macos-design` are old names for `skill:personal-design/web`, `/ios` and `/macos`.
 - A repository names its system in its `AGENTS.md` with one line, `Design system: <owner>/<repo>:<path>`, or keeps a `DESIGN.md` at the root of the app it governs.
 
 ## Internationalization

@@ -222,29 +222,13 @@ Find, fix and remeasure UI defects across visible and hidden surfaces.
 
 **Triggers:** "Find every screen we haven't redesigned", "Go through every page and fix the details yourself" ([example](skills/sweep-ui/examples/sweep.md))
 
-#### personal-web-design
+#### personal-design
 
-Apply the maintainer's web style to browser and desktop web apps.
-
-**Requires:** `design-system`
-
-**Triggers:** "Build this page in my style" ([example](skills/personal-web-design/examples/applied.md))
-
-#### personal-macos-design
-
-Design native Mac surfaces in the maintainer's style.
+Design web, Electron, iPhone, iPad and Mac surfaces in the maintainer's style, with one taste and a file for each platform.
 
 **Requires:** `design-system`
 
-**Triggers:** "Add a menu bar item in my style" ([example](skills/personal-macos-design/examples/applied.md))
-
-#### personal-ios-design
-
-Design iPhone and iPad surfaces in the product's style with native interactions.
-
-**Requires:** `design-system`
-
-**Triggers:** "Design this iPhone screen my way" ([example](skills/personal-ios-design/examples/applied.md))
+**Triggers:** "Build this page in my style" ([web example](skills/personal-design/examples/web.md)), "Design this iPhone screen my way" ([iOS example](skills/personal-design/examples/ios.md)), "Add a menu bar item in my style" ([Mac example](skills/personal-design/examples/macos.md))
 
 #### design-dashboard
 

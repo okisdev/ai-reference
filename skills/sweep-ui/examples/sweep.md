@@ -2,7 +2,7 @@
 
 The bar: every surface the code can present was measured on real data or marked as judged from code, the fixes went through shared components until a fresh pass came back clean, and the report shows the counts before and after, what was opened, and the one question left for the user.
 
-> Scope: the web console. System: `apps/console/DESIGN.md` (extends `skill:personal-web-design`); UI module `src/ui` exports `Card`, `List`, `ListItem`, `Table`, `KeyValue`, `Segmented`, `Notice`, `Toast`.
+> Scope: the web console. System: `apps/console/DESIGN.md` (extends `skill:personal-design/web`); UI module `src/ui` exports `Card`, `List`, `ListItem`, `Table`, `KeyValue`, `Segmented`, `Notice`, `Toast`.
 >
 > Inventory: 14 routes, 31 tabs, 9 drawers, 12 dialogs, 1 command palette, 39 empty, loading or error branches; among them, 2 pages only a charger or a guard source unlocks, opened in the home that has them. Size: 106 surfaces by 2 viewports, about 90 minutes.
 >
