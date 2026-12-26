@@ -16,6 +16,7 @@ Agent skills published through `npx skills` and as a Claude Code plugin; README.
 - `python3 scripts/test-memory-scripts.py`: passes when a change touches the `check.py`, `resolve.py`, or `audit.py` of `clean-memory`.
 - `python3 scripts/test-measure.py`: passes when a change touches `skills/normalize-md/scripts/measure.py`.
 - `python3 scripts/test-rust-audit.py`: passes when a change touches `skills/write-rust/scripts/` or the template in its `references/cargo.md`.
+- `python3 scripts/test-foundation-audit.py`: passes when a change touches `skills/build-foundation/scripts/audit.py`.
 - `python3 scripts/test-episodes.py`: passes when a change touches `skills/distill-session/scripts/episodes.py`.
 - Run `python3 scripts/test-analyze-ci.py` when changing `skills/speed-up-workflow/scripts/analyze.py` to catch incorrect CI timing and check associations.
 - `node --test scripts/test-interaction.mjs` checks transient frames and incomplete observations when `skills/verify-ui/scripts/interaction.js` changes.

@@ -1,6 +1,6 @@
 # Report that cleared the bar
 
-Why this is the bar: it extends the repository's own mechanisms, every fix names the planted failure that proved it, and what was not measured stays `partial` with the command that measures it.
+Why this is the bar: it extends the repository's own mechanisms, every fix names the planted failure that proved it, and what was not measured stays `unverified` with the command that measures it.
 
 ---
 
@@ -12,6 +12,8 @@ Why this is the bar: it extends the repository's own mechanisms, every fix names
 
 | Pillar | Before | After | Evidence |
 |---|---|---|---|
+| A1 shape | partial | partial | README records the processes, and crate and package dependencies hold the direction; no list of data owners |
+| B1 boundaries | partial | partial | `clippy.toml` rejects sleeps and intervals only; the HTTP client has its three limits in one place, and Swift, Kotlin and the server have no lint |
 | D1 scoped checks | partial | holds | instruction file names `swift test --filter`, `cargo test -p <crate> --test <binary>`, one Gradle class; inside the core crate one binary takes 2 to 20 s against 102 s for the crate |
 | D2 result cache | holds | holds | second `make verify-generated` on an unchanged tree: cached |
 | D3 machine lock | missing | holds | `verify.sh:78` `verify_lock`; two concurrent `make verify-generated`: the second printed `waiting for verify-generated` then `cached` |
@@ -20,8 +22,8 @@ Why this is the bar: it extends the repository's own mechanisms, every fix names
 | D6 CI | n/a | n/a | every check run failed in 3 s on a billing hold; reported to the owner |
 | D7 release | holds | holds | `make release` refuses a dirty or unpushed tree and reuses the verify record |
 | D8 instructions | partial | holds | two lines added: wait for a running `make verify`; use the shared emulator, never `-no-snapshot` |
-| R1 budgets | missing | partial | defaults written to the instruction file; not measured in this pass |
-| R2 to R4 | partial | partial | storage, idle work and migration tests still need verification |
+| R1 budgets | missing | unverified | defaults written to the instruction file; not measured in this pass |
+| R2 to R4 | unverified | unverified | storage, idle work and migration tests exist and were not run |
 | R5 diagnostics | partial | partial | build 42, delivery blocked, missing sample opened offline on both phones through the UI |
 
 **R5 evidence**
