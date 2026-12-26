@@ -199,7 +199,11 @@ class AuditTests(unittest.TestCase):
 
     def test_a_guard_counts_for_each_call_and_a_cache_key_does_not(self):
         self.write("scripts/tree-state.sh", '[ -z "$(git status --porcelain)" ] || exit 1\n')
-        self.write("scripts/deploy.sh", "sh scripts/tree-state.sh\nbuild test\nsh scripts/tree-state.sh\nupload\n")
+        self.write("scripts/deploy.sh", "set -eu\nsh scripts/tree-state.sh\nbuild test\nsh scripts/tree-state.sh\nupload\n")
+        self.assertEqual(self.audit(pillar="D7")[1], [])
+        self.write("scripts/deploy.sh", "sh scripts/tree-state.sh\ntest\nupload\n")
+        self.assertEqual(len(self.audit(pillar="D7")[1]), 1)
+        self.write("scripts/deploy.sh", "echo \"Build finished; deploy manually\"\n")
         self.assertEqual(self.audit(pillar="D7")[1], [])
         self.write("scripts/verify.mjs", "git('status', '--porcelain')\n")
         self.write("scripts/deploy.sh", "node scripts/verify.mjs\nupload\n")
@@ -235,7 +239,7 @@ class AuditTests(unittest.TestCase):
     def test_names_that_end_like_tests_and_code_after_a_test_module_are_product(self):
         save = 'pub fn save() { std::fs::write("a", "b").unwrap(); }\n'
         self.write("src/latest/contest.ts", "fetch(url);\n")
-        self.write("src/lib.rs", "#[cfg(test)]\nmod tests {\n    fn x() {\n        " + save + "    }\n}\n\n" + save + "#[cfg(test)]\nmod more {}\n" + save)
+        self.write("src/lib.rs", "#[cfg(test)]\nmod tests {\n    fn x() {\n        " + save + "    }\n} // tests\n\n" + save + "#[cfg(test)]\nmod more {}\n#[cfg(test)]\nmod tests;\n\nmod storage {\n" + save + "}\n")
         self.write("AppTests/A.swift", "Process()\n")
         found = self.audit()[1]
         self.assertTrue(any("src/latest/contest.ts:1" in line for line in found), found)
@@ -243,10 +247,10 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(len(found), 2)
 
     def test_a_key_that_is_looked_up_counts_as_a_value(self):
-        self.write("src/a.ts", 'console.log(user["password"]);\nlogger.info("password accepted");\n')
+        self.write("src/a.ts", 'console.log(user["password"], user?.["token"]);\nconsole.log(user[ "token" ]);\nlogger.info("password accepted");\n')
         found = self.audit(pillar="R5")[1]
         self.assertEqual(len(found), 1)
-        self.assertNotIn("places", found[0])
+        self.assertIn("(2 places: also src/a.ts:2)", found[0])
 
     def test_damaged_files_do_not_stop_the_scan(self):
         self.write("package.json", "not json")

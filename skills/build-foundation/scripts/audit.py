@@ -263,10 +263,10 @@ def product_lines(rel):
     n = 0
     while n < len(body):
         if body[n].strip() == "#[cfg(test)]":
-            start = next((i for i in range(n + 1, min(n + 4, len(body))) if re.match(r"\s*(pub\S* )?mod \w+ \{", body[i])), None)
-            if start is not None:
+            start = next((i for i in range(n + 1, len(body)) if body[i].strip() and not body[i].lstrip().startswith(("#[", "//"))), None)
+            if start is not None and re.match(r"\s*(pub\S* )?mod \w+ \{", body[start]):
                 closing = re.match(r"\s*", body[start]).group(0) + "}"
-                end = start if body[start].rstrip().endswith("}") else next((i for i in range(start + 1, len(body)) if body[i].rstrip() == closing), len(body) - 1)
+                end = start if body[start].rstrip().endswith("}") else next((i for i in range(start + 1, len(body)) if re.sub(r"\s*//.*$", "", body[i]).rstrip() == closing), len(body) - 1)
                 body[n:end + 1] = [""] * (end + 1 - n)
                 n = end
         n += 1
@@ -379,10 +379,11 @@ for rel in scripts:
         if body and not body[0].startswith("#!") and not rel.endswith(".sh"):
             continue
         text = "\n".join(body)
-        if not re.search(r"\b(put|upload|deploy|publish|push|promote|notarytool|exportArchive|scp|rsync|ssh|curl|docker|make_latest)\b", re.sub(r"(?m)^\s*(#|//).*$|\b(echo|printf) [^&|;\n]*", "", text)):
+        if not re.search(r"\b(put|upload|deploy|publish|push|promote|notarytool|exportArchive|scp|rsync|ssh|curl|docker|make_latest)\b", re.sub(r"(?m)^\s*(#|//).*$|\b(echo|printf) (\"[^\"\n]*\"|'[^'\n]*'|[^&|;\n\"'])*", "", text)):
             continue
-        # A guard of its own counts once for each call. A script that only reads the state for a cache key is no guard.
-        for token in re.findall(r"[\w./-]*(?:release|tree|clean)[\w-]*\.(?:sh|mjs|js|ts|py)\b", text):
+        # A guard of its own counts once for each call. A script that only reads the state for a cache key is no guard, and neither is one whose failure the caller ignores.
+        heeds = not rel.endswith(".sh") or re.search(r"\bset -\w*e|\|\|\s*(exit|fail)", text)
+        for token in [] if not heeds else re.findall(r"[\w./-]*(?:release|tree|clean)[\w-]*\.(?:sh|mjs|js|ts|py)\b", text):
             for guard in commanded.get(os.path.basename(token), ()):
                 if guard != rel:
                     text += "\n" + "\n".join(lines(guard))
@@ -502,7 +503,7 @@ if exports:
 def without_text(line):
     """Drops what a string says and keeps what it inserts and the key it looks up."""
     def kept(m):
-        if re.search(r"[\w)\]]\[$", line[:m.start()]):
+        if re.search(r"(?:[\w)\]]|\?\.)\s*\[\s*$", line[max(0, m.start() - 12):m.start()]):
             return m.group(0)
         return "'" + " ".join(a or b for a, b in re.findall(r"\\\((.*)\)|\$?\{([^}]*)\}", m.group(0))) + "'"
     return re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|`[^`\n]*`", kept, line)
