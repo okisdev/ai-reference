@@ -137,7 +137,7 @@ class AuditTests(unittest.TestCase):
 
     def test_deploy_from_the_working_tree(self):
         self.write("package.json", '{"scripts": {\n"deploy": "wrangler deploy",\n"ship": "sh ship.sh"}}')
-        self.write("ship.sh", "git status --porcelain\nwrangler deploy\n")
+        self.write("ship.sh", 'test -z "$(git status --porcelain)" && wrangler deploy\n')
         _, found = self.audit(pillar="D7")
         self.assertEqual(len(found), 1)
         self.assertIn("package.json:2", found[0])
@@ -191,14 +191,14 @@ class AuditTests(unittest.TestCase):
         self.assertIn("App/A.swift:2", found[0])
 
     def test_release_that_checks_the_tree_once_with_arguments_in_a_list(self):
-        self.write("scripts/release.mjs", "#!/usr/bin/env node\nrun('git', ['status', '--porcelain']);\nbuild();\ntest();\nupload();\n")
+        self.write("scripts/release.mjs", "#!/usr/bin/env node\nif (run('git', ['status', '--porcelain'])) throw new Error();\nbuild();\ntest();\nupload();\n")
         self.write("scripts/release-tree.sh", "#!/bin/sh\n# Refuses before an upload.\ngit log\n")
         found = self.audit(pillar="D7")[1]
         self.assertEqual(len(found), 1)
         self.assertIn("reads the state of the tree once", found[0])
 
     def test_a_guard_counts_for_each_call_and_a_cache_key_does_not(self):
-        self.write("scripts/tree-state.sh", "git status --porcelain\n")
+        self.write("scripts/tree-state.sh", '[ -z "$(git status --porcelain)" ] || exit 1\n')
         self.write("scripts/deploy.sh", "sh scripts/tree-state.sh\nbuild test\nsh scripts/tree-state.sh\nupload\n")
         self.assertEqual(self.audit(pillar="D7")[1], [])
         self.write("scripts/verify.mjs", "git('status', '--porcelain')\n")
@@ -224,6 +224,41 @@ class AuditTests(unittest.TestCase):
         found = self.audit()[1]
         self.assertEqual(len(found), 1)
         self.assertIn("1 raw outside calls", found[0])
+
+    def test_reading_the_tree_without_stopping_is_no_guard(self):
+        self.write("package.json", '{"scripts": {"deploy": "git status --porcelain && wrangler deploy"}}')
+        self.write("scripts/deploy.sh", 'echo "Deploying" && wrangler deploy\ngit status --porcelain\n')
+        found = self.audit(pillar="D7")[1]
+        self.assertTrue(any("package.json:1" in line for line in found), found)
+        self.assertTrue(any("deploy.sh:1" in line and "no dirty-tree refusal" in line for line in found), found)
+
+    def test_names_that_end_like_tests_and_code_after_a_test_module_are_product(self):
+        save = 'pub fn save() { std::fs::write("a", "b").unwrap(); }\n'
+        self.write("src/latest/contest.ts", "fetch(url);\n")
+        self.write("src/lib.rs", "#[cfg(test)]\nmod tests {\n    fn x() {\n        " + save + "    }\n}\n\n" + save + "#[cfg(test)]\nmod more {}\n" + save)
+        self.write("AppTests/A.swift", "Process()\n")
+        found = self.audit()[1]
+        self.assertTrue(any("src/latest/contest.ts:1" in line for line in found), found)
+        self.assertTrue(any("src/lib.rs:8" in line and "2 raw file writes" in line for line in found), found)
+        self.assertEqual(len(found), 2)
+
+    def test_a_key_that_is_looked_up_counts_as_a_value(self):
+        self.write("src/a.ts", 'console.log(user["password"]);\nlogger.info("password accepted");\n')
+        found = self.audit(pillar="R5")[1]
+        self.assertEqual(len(found), 1)
+        self.assertNotIn("places", found[0])
+
+    def test_damaged_files_do_not_stop_the_scan(self):
+        self.write("package.json", "not json")
+        self.write("a/package.json", "[1, 2]")
+        self.write("b/package.json", '{"scripts": ["x"], "dependencies": null}')
+        self.write("Makefile", "a: b\n\tmake b\nb: a\n\tmake a\nverify: a\n\tsh v.sh\n")
+        self.write("v.sh", "sh v.sh\n")
+        self.write("c/package.json", '{"scripts": {"deploy": ["wrangler deploy"]}}')
+        self.write("d/Makefile", "ALL := " + "a" * 60 + "\nSOME := $(filter " + "%a" * 20 + "b,$(ALL))\nverify-d:\n\techo $(SOME)\n")
+        self.write("src/a.ts", "console.log(" + "{" * 5000 + "\n" + '"' + "\\\\" * 5001 + "\n" + "fetch(" * 5000 + "\n")
+        os.symlink("/nonexistent", self.root / "dangling.ts")
+        self.assertEqual(len(self.audit(pillar="D3")[1]), 1)
 
     def test_instructions_that_name_no_command(self):
         self.write("AGENTS.md", "Design system: [DESIGN.md](DESIGN.md)\n")

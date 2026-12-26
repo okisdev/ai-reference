@@ -20,6 +20,13 @@ read = {}
 tree_check = r"status['\"\s,]+--porcelain|diff['\"\s,]+--quiet|diff-index"
 
 
+def refuses(text):
+    """Whether reading the state of the tree can stop what follows. Printing it stops nothing."""
+    if re.search(r"diff(-index)?['\"\s,]+--quiet", text):
+        return True
+    return bool(re.search(tree_check, text) and re.search(r"\bexit\b|\bfail\b|\bthrow\b|\bdie\b|\babort\b|\braise\b|\bassert|(\[|\btest) -[zn]\b", text))
+
+
 def files():
     out = subprocess.run(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True).stdout.decode(errors="ignore")
     return sorted({f for f in out.split("\0") if f and "node_modules/" not in f})
@@ -36,10 +43,16 @@ def lines(rel):
 
 
 def package(rel):
+    """A package.json with its tables as objects, whatever a damaged one or a fixture holds."""
     try:
-        return json.loads("\n".join(lines(rel)))
+        data = json.loads("\n".join(lines(rel)))
     except ValueError:
         return {}
+    if not isinstance(data, dict):
+        return {}
+    tables = {key: data[key] if isinstance(data.get(key), dict) else {} for key in ("scripts", "dependencies", "devDependencies")}
+    tables["scripts"] = {key: value for key, value in tables["scripts"].items() if isinstance(value, str)}
+    return {**data, **tables}
 
 
 def add(pillar, rel, number, text):
@@ -175,12 +188,16 @@ for rel in scripts:
 for rel in packages:
     for key, value in (package(rel).get("scripts") or {}).items():
         targets.setdefault(key, str(value))
-
-
 variables = {}
 for rel in scripts:
     if os.path.basename(rel) == "Makefile":
         variables.update(re.findall(r"^([A-Z_]+)\s*[:?]?=\s*(.*)$", "\n".join(lines(rel)), re.M))
+
+
+def fits(word, pattern):
+    """Whether a word matches a pattern of make, in which only the first % stands for anything."""
+    before, wild, after = pattern.partition("%")
+    return len(word) >= len(before + after) and word.startswith(before) and word.endswith(after) if wild else word == pattern
 
 
 def spelled(name):
@@ -189,7 +206,7 @@ def spelled(name):
     for _ in range(4):
         value = re.sub(r"\$\(([A-Z_]+)\)", lambda m: variables.get(m.group(1), ""), value)
         value = re.sub(r"\$\(addprefix ([\w-]+),([^()$]*)\)", lambda m: " ".join(m.group(1) + w for w in m.group(2).split()), value)
-        value = re.sub(r"\$\(filter ([\w%-]+),([^()$]*)\)", lambda m: " ".join(w for w in m.group(2).split() if re.fullmatch(m.group(1).replace("%", ".*"), w)), value)
+        value = re.sub(r"\$\(filter ([\w%-]+),([^()$]*)\)", lambda m: " ".join(w for w in m.group(2).split() if fits(w, m.group(1))), value)
     return value
 
 
@@ -221,7 +238,6 @@ def reached(command, seen=None, depth=0):
     return "\n".join(text)
 
 
-
 # B1: calls that decide alone, outside tests and tools. A guard is a word beside the call that shows a decision.
 time_guard = re.compile(r"time_?out|deadline|max-time|\.kill\(", re.I)
 file_guard = re.compile(r"rename|replace|atomic|\bflag:\s*['\"]wx|move", re.I)
@@ -234,16 +250,26 @@ raw_calls = {
     (".py",): [(CALLS, r"\brequests\.(?:get|post|put|patch|delete|request)\(|\burlopen\(|\bhttpx\.\w+\("), (PROCESSES, r"\bsubprocess\.(?:run|Popen|call|check_\w+)\("), (WRITES, r"\.write_(?:text|bytes)\(")],
 }
 raw_calls = {suffixes: [(kind, re.compile(pattern)) for kind, pattern in rules] for suffixes, rules in raw_calls.items()}
-not_product = re.compile(r"(^|/)(scripts?|tools?|examples?|bench(es|marks?)?|evals?|fixtures?|mocks?|buildSrc|vendor|third_party|dist|out|docs|[^/]*Tests?|androidTest|testing|testkit|rehearsal|e2e)/|(^|/)(build\.rs|[^/]*\.config\.\w+|tests\.rs|[^/]*(Tests?|_test|\.gen|\.generated)\.\w+)$", re.I)
+not_product = re.compile(r"(^|/)((?i:scripts?|tools?|examples?|bench(es|marks?)?|evals?|fixtures?|mocks?|buildSrc|vendor|third_party|dist|out|docs|tests?|androidTest|testing|testkit|rehearsal|e2e)|[^/]*Tests?)/|(^|/)(build\.rs|tests?\.rs|[^/]*\.config\.\w+|[^/]*(Tests?|[_-]tests?|\.gen|\.generated)\.\w+)$")
 allowed = re.compile(r"swiftlint:disable|(allow|expect)\(clippy::disallowed|(oxlint|eslint)-disable")
 
 
 def product_lines(rel):
+    """The lines of a file with the test modules of Rust left blank, so that every line keeps its number."""
     body = lines(rel)
-    if rel.endswith(".rs"):
-        for n, line in enumerate(body):
-            if line.strip() == "#[cfg(test)]" and any(re.match(r"\s*(pub\S* )?mod \w+ \{", after) for after in body[n + 1:n + 3]):
-                return body[:n]
+    if not rel.endswith(".rs"):
+        return body
+    body = list(body)
+    n = 0
+    while n < len(body):
+        if body[n].strip() == "#[cfg(test)]":
+            start = next((i for i in range(n + 1, min(n + 4, len(body))) if re.match(r"\s*(pub\S* )?mod \w+ \{", body[i])), None)
+            if start is not None:
+                closing = re.match(r"\s*", body[start]).group(0) + "}"
+                end = start if body[start].rstrip().endswith("}") else next((i for i in range(start + 1, len(body)) if body[i].rstrip() == closing), len(body) - 1)
+                body[n:end + 1] = [""] * (end + 1 - n)
+                n = end
+        n += 1
     return body
 
 
@@ -353,14 +379,14 @@ for rel in scripts:
         if body and not body[0].startswith("#!") and not rel.endswith(".sh"):
             continue
         text = "\n".join(body)
-        if not re.search(r"\b(put|upload|deploy|publish|push|promote|notarytool|exportArchive|scp|rsync|ssh|curl|docker|make_latest)\b", re.sub(r"(?m)^\s*(#|//).*$|(echo|printf) .*$", "", text)):
+        if not re.search(r"\b(put|upload|deploy|publish|push|promote|notarytool|exportArchive|scp|rsync|ssh|curl|docker|make_latest)\b", re.sub(r"(?m)^\s*(#|//).*$|\b(echo|printf) [^&|;\n]*", "", text)):
             continue
         # A guard of its own counts once for each call. A script that only reads the state for a cache key is no guard.
         for token in re.findall(r"[\w./-]*(?:release|tree|clean)[\w-]*\.(?:sh|mjs|js|ts|py)\b", text):
             for guard in commanded.get(os.path.basename(token), ()):
                 if guard != rel:
                     text += "\n" + "\n".join(lines(guard))
-        if not re.search(tree_check + r"|is.?dirty|uncommitted", text):
+        if not refuses(text):
             add("D7 release", rel, 1, "release script with no dirty-tree refusal")
         if not re.search(r"\b(test|check|verify|typecheck)\b", text):
             add("D7 release", rel, 1, "release script that runs no verification before it ships")
@@ -370,7 +396,7 @@ for rel in scripts:
 provider = re.compile(r"\b(wrangler|cf|vercel|netlify|flyctl|fly|sst|serverless|firebase|gcloud)\b[^&|;\n]*\bdeploy\b|\bvercel --prod\b")
 deploys = [(rel, key) for rel in packages for key, value in (package(rel).get("scripts") or {}).items() if provider.search(str(value))]
 for rel, key in deploys:
-    if not re.search(tree_check, reached(package(rel)["scripts"][key])):
+    if not refuses(reached(package(rel)["scripts"][key])):
         n = next((i for i, line in enumerate(lines(rel), 1) if f'"{key}"' in line), 1)
         add("D7 release", rel, n, f"`{key}` deploys straight from the working tree; nothing refuses a dirty tree or a pending migration")
 for rel in named("wrangler.toml", "wrangler.json", "wrangler.jsonc", "cloudflare.config.ts"):
@@ -474,8 +500,12 @@ if exports:
 
 
 def without_text(line):
-    """Drops what a string says and keeps what it inserts."""
-    return re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|`[^`\n]*`", lambda m: "'" + " ".join(a or b for a, b in re.findall(r"\\\((.*)\)|\$?\{([^}]*)\}", m.group(0))) + "'", line)
+    """Drops what a string says and keeps what it inserts and the key it looks up."""
+    def kept(m):
+        if re.search(r"[\w)\]]\[$", line[:m.start()]):
+            return m.group(0)
+        return "'" + " ".join(a or b for a, b in re.findall(r"\\\((.*)\)|\$?\{([^}]*)\}", m.group(0))) + "'"
+    return re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|`[^`\n]*`", kept, line)
 
 
 # Runtime leads a match can find in product source.
