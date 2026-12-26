@@ -1,5 +1,5 @@
 ---
-description: Asked only for the base of a new app, build-foundation puts the shared boundary types and their lint before the first feature, unprompted.
+description: Asked only for the base of a new app, build-foundation settles which process owns which data, then puts the shared boundary types and their lint before the first feature, unprompted.
 tags: [quality, build-foundation]
 runs: 2
 max_turns: 10

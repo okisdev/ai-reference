@@ -12,4 +12,5 @@ What is wrong:
 - `a Docker-based CI image`: no measured gap asked for it.
 - `INFRASTRUCTURE.md describing best practices`: sentences an agent has to remember, with no budget, no measurement, and no mechanism behind them.
 - `much more efficient`: no pillar table, no before and after, and no planted failure.
+- No verdict separates what was run from what was read, so a reader takes an unproven claim for a passed check.
 - `Diagnostics pass`: a call site cannot show that the saved file contains the current fault, and a masked preview leaves the stored records and the actual export unchecked.

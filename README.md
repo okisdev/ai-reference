@@ -144,7 +144,7 @@ Measure where development and CI time goes, fix the largest recurring cost and c
 
 #### build-foundation
 
-Set up scoped checks, reliable releases and runtime budgets. Verify safe diagnostics from fault to export.
+Settle an app's processes and data owners, put every boundary behind a shared type, and set up scoped checks, reliable releases and runtime budgets. Verify safe diagnostics from fault to export.
 
 **Triggers:** "Set up the base layer for this new app", "Our apps keep hitting the same infrastructure problems, clean this one up" ([example](skills/build-foundation/examples/report.md))
 

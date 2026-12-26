@@ -2,6 +2,20 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.74] (2026-12-27)
+
+### Added
+
+- build-foundation settles the shape of an app before its parts: which processes it has, which one owns each kind of data, and which way modules may depend, held by the build. An existing app is compared with that record.
+- build-foundation asks seven questions about failures that look correct line by line: a second copy of a process, an outside call inside a transaction, work marked as done before it succeeded, a tree that changes during a release, copies that survive a deletion, a schema change without a migration, and a support export that copies configuration whole. The contract has a rule and a check for each.
+- build-foundation has a verdict for a mechanism that was read and not run (`unverified`), and a report shape for a read only pass.
+- build-foundation's `audit.py` lists the raw calls, processes and file writes outside tests in Rust, TypeScript, Swift, Kotlin and Python, the ones without a deadline or an atomic write first. It also finds direct deploy commands, CI jobs without a time limit, platforms that no workflow tests, and stores without a migration or a version, and it joins repeated findings into one line. `--sites` prints every raw call.
+- build-foundation's `audit.py` reports whether an app uses the [foundation](https://github.com/okisdev/foundation) library in each of its languages, whether its version is the latest, and whether the library's lint is on and runs.
+
+### Changed
+
+- build-foundation and write-rust read the boundaries and languages from foundation at its latest tag instead of listing them, so a new version of the library needs no change here. A Swift app now uses the library too.
+
 ## [0.0.73] (2026-12-24)
 
 ### Added

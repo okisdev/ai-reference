@@ -15,12 +15,12 @@ CI workflows: !`out=$(ls .github/workflows 2>/dev/null | head -10 | tr '\n' ' ')
 
 ## Instructions
 
-**The one rule: every pillar of the foundation is held by a mechanism (a script, a lock, a cache, a check, a budget someone measures), never by a sentence an agent has to remember.** A great pass extends the mechanisms the repository already has, and proves each one by planting the failure it prevents. Open [examples/report.md](examples/report.md) before reporting, and check the draft against [examples/rejected.md](examples/rejected.md).
+**The one rule: every pillar of the foundation is held by a mechanism (a script, a lock, a cache, a check, a budget someone measures), never by a sentence an agent has to remember.** A great pass extends the mechanisms the repository already has, and proves each one by planting the failure it prevents. Open [examples/report.md](examples/report.md), or [examples/report-only.md](examples/report-only.md) for a pass that changes nothing, before reporting, and check the draft against [examples/rejected.md](examples/rejected.md).
 
 ### Process
 
-1. **Set the scope.** Parse `$ARGUMENTS`: a path (default the repository root), `--new` to lay the foundation for an app that has little or none, `--plane dev` or `--plane runtime` to limit the pass, and `--report` to stop after step 7. Tell the user the scope and a time estimate, run `date` at the start of each step, and report a step that runs past twice its share.
-   - Treat a review or an evidence-only request as read only. When running commands is unavailable or unauthorized, give the acceptance checks as a plan.
+1. **Set the scope.** Parse `$ARGUMENTS`: a path (default the repository root), `--new` to lay the foundation for an app that has little or none, `--plane dev` or `--plane runtime` to limit the pass, and `--report` to stop after step 7 and report as step 10 says. Tell the user the scope and a time estimate, run `date` at the start of each step, and report a step that runs past twice its share. A pass that only reads needs neither.
+   - Treat a review or an evidence-only request as read only. When running commands is unavailable or unauthorized, skip steps 4 and 5, search the source where step 6 says to run something, and give the acceptance checks as a plan.
    - Pass over several repositories one after another, because parallel passes distort each other's timings. A gap they share goes to the user's global instructions as one rule.
 
 2. **Read the repository before judging it**: its targets, its instruction files, and every existing mechanism (a check entry, a result cache, a lock, device scripts, CI workflows, a release command). Name the ones that already hold a pillar, because a fix extends them and never builds a second one beside them.
@@ -31,7 +31,7 @@ CI workflows: !`out=$(ls .github/workflows 2>/dev/null | head -10 | tr '\n' ' ')
    d="${CLAUDE_SKILL_DIR}"; python3 -I "${d:-$HOME/.agents/skills/build-foundation}/scripts/audit.py" <path>
    ```
 
-   It prints that path's context and the gaps a match can find. When the path is not the folder this session runs in, use this context instead of the section above. A finding is a lead, never a verdict: read the code before acting on it.
+   It prints that path's context and the gaps a match can find, and for B1 the raw calls outside tests, starting with those that show no deadline or no atomic write nearby. Add `--sites` to list every one of them. When the path is not the folder this session runs in, use this context instead of the section above. A finding is a lead, never a verdict: read the code before acting on it.
 
 4. **Measure the development plane**, when it is in scope.
    - Install missing dependencies first, and wait up to five minutes for the one minute load average to drop under the core count.
@@ -66,7 +66,19 @@ CI workflows: !`out=$(ls .github/workflows 2>/dev/null | head -10 | tr '\n' ' ')
    - **Command line tool or git hook.** Measure latency per call and, for a global install, the time it adds to unrelated repositories.
 
 6. **Exercise the pillars a timing cannot show**, when they are in scope.
-   - **Boundaries (B1), in every scope.** Run the lint of B1 with the app's own allowances off, or search for raw connections, processes and file writes where it has none yet. Each hit is a place that decides alone, so list them by boundary, and trace two of each kind to what happens when the other side hangs, restarts, or fails halfway.
+   - **Shape (A1), in every scope.** Draw the processes, the owner of each kind of data, and the direction of dependencies from the code, and compare them with the record. List data with two writers and imports against the direction. Leave moving code between modules to `refactor-repo` when installed, or to the owner.
+   - **Boundaries (B1), in every scope.** Run the lint of B1 with the app's own allowances off, or start from the audit's list of raw calls where there is no lint or nothing may run. Each hit is a place that decides alone. List them by kind (calls, processes, background work, stored files, deliveries), and trace the two of each kind with the most privilege or the most users to what happens when the other side hangs, restarts, or fails halfway.
+   - **Failures no match finds, in every scope.** Answer each question from the code, because these lose or leak data and look correct line by line:
+
+     | Question | Pillar |
+     |---|---|
+     | What does a second copy of each process touch before it notices the first? | A1 |
+     | Which transaction or lock is open while something outside is called, or while a slow caller is read? | B1 |
+     | What is marked as done before it succeeded, and so lost when it fails? | B1 |
+     | What can change between the release's tree check and its stamp, and which deploy starts without the check? | D7 |
+     | Which copies survive when a person deletes an item, and which can be written after the deletion? | R2 |
+     | What does the next schema change do to the data of someone who updates, and what does the build before it do with that data after a rollback? | R4 |
+     | Which files does the support export copy whole, what can they hold, and does the text beside it say so? | R5 |
    - **Local setup (D5).** Start from a clean checkout and an isolated profile, without a maintainer's credentials or production state.
      - With a required setting removed, setup stops before any live connection, with an error that names the setting and the setup entry but not its value.
      - Seed twice around a local edit, through the repository's own seed command: the edit survives and the record counts stay the same.
@@ -87,22 +99,25 @@ CI workflows: !`out=$(ls .github/workflows 2>/dev/null | head -10 | tr '\n' ' ')
 
    | Verdict | When |
    |---|---|
-   | `holds` | The mechanism exists, and the pillar's check passes. |
-   | `partial` | The mechanism exists, and an obligation failed or is unverified. A reporter that leaks fields or exports stale events is `partial` for R5, and blocks safe sharing until it is fixed. |
+   | `holds` | The mechanism exists, and the pillar's check passed in this pass or in a run you can name, such as a green CI run of the current commit. |
+   | `unverified` | The mechanism exists and its source shows no fault, but the check did not run. Name the command that settles it. |
+   | `partial` | The mechanism exists, and an obligation failed or has nothing that holds it. Name that obligation. A reporter that leaks fields or exports stale events is `partial` for R5, and blocks safe sharing until it is fixed. |
    | `missing` | No mechanism exists. |
    | `n/a` | The pillar does not apply. Give the reason. |
 
-   Rank the gaps by what they cost per week (time per run times runs, gigabytes written, users affected), because a modest step paid on every edit outweighs a rare slow one.
+   Rank the gaps by what they cost per week (time per run times runs, gigabytes written, users affected), because a modest step paid on every edit outweighs a rare slow one. A gap that can lose or leak a person's data comes before all of them. Without measurements, take the runs from `git log` and `gh run list`, and say that the order is an estimate.
 
 8. **Fix the ranked gaps at their source**, with the recipes in [references/fixes.md](references/fixes.md).
    - Point at the mechanism from the instruction file by replacing the line it supersedes, within that file's own size cap. In a file already over its cap, add no net bytes, and report the overage.
    - Leave work that another session holds alone (dirty files, a running gate, a booted device) and report it. When that session holds the entry point, add a standalone script only if the repository has no entry for that pillar at all; otherwise report the change to make after that work lands.
    - In an app that exists, move the boundary that failed last first, and leave the rest listed with a reason.
-   - With `--new`, start with B1: its types and its lint, and the library's example as the first code of the app when the library can be fetched, so that no feature is written before the types it needs. Then lay down the development pillars in this order: the instruction file's commands, the check entry, the result cache, the lock, local setup and fixtures, device scripts, CI, the release command. Write the contract's default runtime budgets into the instruction file until a measurement replaces them, and make the R2 to R5 choices the first time the product stores, logs, or reports anything.
+   - With `--new`, settle A1 first: write down the processes, the owner of each kind of data, and the direction of dependencies, and ask only when a product requirement leaves two shapes open. It decides which boundaries and which examples the app needs.
+   - Then lay B1. For each boundary that shape shows, the loops, watchers, and queues in the background included, name the shared type it goes through and what that type decides. For each language of the app, name the source of those types: the library as a dependency at its latest tag where it covers the language, and modules of the app's own elsewhere. Add those types and their lint, and the library's example as the first code of the app when the library can be fetched, so that no feature is written before the types it needs.
+   - Then lay down the development pillars in this order: the instruction file's commands, the check entry, the result cache, the lock, local setup and fixtures, device scripts, CI, the release command. Write the contract's default runtime budgets into the instruction file until a measurement replaces them, and make the R2 to R5 choices the first time the product stores, logs, or reports anything.
 
 9. **Prove every mechanism you changed** with its check in the contract, such as starting one gate twice at once and watching the second wait and end cached. Then repeat the measurements of steps 4 and 5: only a new measurement in the same state for the same length of time shows that a runtime budget is met.
 
-10. **Stop at an uncommitted tree and report** in the user's language, in the shape of the example. Name the planted failure that proved each fix, the decisions only the owner can make (a budget, a removed capability, remote hardware), and the commands that re-measure. Committing composes `commit-changes` when installed.
+10. **Stop at an uncommitted tree and report** in the user's language, in the shape of the example. After `--report` or a read only pass, use the shape of [examples/report-only.md](examples/report-only.md), which has one verdict column and no fixes. Name the planted failure that proved each fix, the decisions only the owner can make (a budget, a removed capability, remote hardware), and the commands that re-measure. Committing composes `commit-changes` when installed.
 
 ### Rules
 
