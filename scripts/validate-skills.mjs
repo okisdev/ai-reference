@@ -16,6 +16,10 @@ function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function isMapping(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function isWithinDirectory(directory, candidate) {
   const relativePath = path.relative(directory, candidate);
   return relativePath.length > 0 && !relativePath.startsWith(`..${path.sep}`) && relativePath !== ".." && !path.isAbsolute(relativePath);
@@ -34,6 +38,27 @@ function isDirectory(directory) {
     return fs.statSync(directory).isDirectory();
   } catch {
     return false;
+  }
+}
+
+function parseFrontmatter(lines, filePath) {
+  if (lines[0] !== "---") {
+    return { error: `${relativePath(filePath)} must begin with a --- line.` };
+  }
+
+  const closingIndex = lines.findIndex((line, index) => index > 0 && line === "---");
+
+  if (closingIndex === -1) {
+    return { error: `${relativePath(filePath)} is missing a closing --- line.` };
+  }
+
+  try {
+    return {
+      frontmatter: load(lines.slice(1, closingIndex).join("\n")),
+      body: lines.slice(closingIndex + 1).join("\n"),
+    };
+  } catch (error) {
+    return { error: `Could not parse YAML frontmatter in ${relativePath(filePath)}: ${errorMessage(error)}` };
   }
 }
 
@@ -175,27 +200,18 @@ for (const skillPath of skillPaths) {
     }
   }
 
-  if (lines[0] !== "---") {
-    fail(`${relativePath(skillPath)} must begin with a --- line.`);
+  const parsed = parseFrontmatter(lines, skillPath);
+
+  if (parsed.error) {
+    fail(parsed.error);
     continue;
   }
 
-  const closingIndex = lines.findIndex((line, index) => index > 0 && line === "---");
-
-  if (closingIndex === -1) {
-    fail(`${relativePath(skillPath)} is missing a closing --- line.`);
-    continue;
-  }
-
-  try {
-    frontmatterByPath.set(skillPath, load(lines.slice(1, closingIndex).join("\n")));
-  } catch (error) {
-    fail(`Could not parse YAML frontmatter in ${relativePath(skillPath)}: ${errorMessage(error)}`);
-  }
+  frontmatterByPath.set(skillPath, parsed.frontmatter);
 }
 
 for (const [skillPath, frontmatter] of frontmatterByPath) {
-  if (frontmatter === null || typeof frontmatter !== "object" || Array.isArray(frontmatter)) {
+  if (!isMapping(frontmatter)) {
     fail(`Frontmatter in ${relativePath(skillPath)} must be a mapping.`);
     continue;
   }
@@ -426,9 +442,60 @@ function evalOwner(caseName) {
   return skillNames.filter((name) => caseName === name || caseName.startsWith(`${name}-`)).sort((a, b) => b.length - a.length)[0];
 }
 
-for (const name of skillNames) {
-  if (!evalCases.some((caseName) => evalOwner(caseName) === name && caseName.includes("routing"))) {
-    fail(`Skill ${name} has no routing case under evals/ (a <skill>-...routing directory).`);
+function readEvalFile(filePath) {
+  if (!fs.statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
+    return null;
+  }
+
+  const parsed = parseFrontmatter(fs.readFileSync(filePath, "utf8").split(/\r?\n/), filePath);
+  if (parsed.error || !isMapping(parsed.frontmatter)) {
+    fail(parsed.error || `Frontmatter in ${relativePath(filePath)} must be a mapping.`);
+    return null;
+  }
+  return parsed;
+}
+
+function isOutcomeGrader(grader) {
+  return (grader?.frontmatter.type === "llm" && isNonEmptyString(grader.body))
+    || (grader?.frontmatter.type === "regex" && isNonEmptyString(grader.frontmatter.pattern));
+}
+
+const coverage = new Map(skillNames.map((name) => [name, new Set()]));
+for (const caseName of evalCases.sort()) {
+  const caseDirectory = path.join(evalsDirectory, caseName);
+  const prompt = readEvalFile(path.join(caseDirectory, "prompt.md"));
+  const gradersDirectory = path.join(caseDirectory, "graders");
+  const graderFiles = isDirectory(gradersDirectory) ? fs.readdirSync(gradersDirectory).filter((file) => file.endsWith(".md")) : [];
+  const graders = graderFiles.sort().map((file) => readEvalFile(path.join(gradersDirectory, file)));
+  const owner = coverage.get(evalOwner(caseName));
+
+  if (!owner) {
+    fail(`No skill owns ${relativePath(caseDirectory)}.`);
+    continue;
+  }
+
+  if (!isNonEmptyString(prompt?.body) || !Array.isArray(prompt.frontmatter.tags)) {
+    fail(`${relativePath(caseDirectory)} needs a non-empty prompt.md with tags.`);
+    continue;
+  }
+
+  if (caseName.includes("routing") && prompt.frontmatter.tags.includes("routing") && graders.some(
+    (g) => g?.frontmatter.type === "tool_used" && g.frontmatter.tool === "Skill" && g.frontmatter.arm === "both",
+  )) {
+    owner.add("routing");
+  }
+  if (prompt.frontmatter.tags.includes("quality") && graders.some(isOutcomeGrader)) {
+    owner.add("quality");
+  }
+}
+
+for (const [name, cases] of coverage) {
+  if (!cases.has("routing")) {
+    fail(`Skill ${name} has no routing case under evals/ (a routing prompt and Skill grader on both arms).`);
+  }
+
+  if (!cases.has("quality")) {
+    fail(`Skill ${name} has no quality case under evals/ (a quality-tagged prompt.md with a non-empty llm or regex grader).`);
   }
 }
 
