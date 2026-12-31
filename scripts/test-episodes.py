@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 SCRIPT = Path(__file__).resolve().parent.parent / "skills/distill-session/scripts/episodes.py"
@@ -158,6 +159,185 @@ class EpisodeTests(unittest.TestCase):
     def test_shared_window_is_half_open(self):
         self.write(self.claude, *(dict(type="user", timestamp=t, message=dict(content="/demo")) for t in [1, 2, 86401, 86402]))
         self.assertEqual([r["timestamp"] for r in episodes.episodes({"demo"}, 1, "", 86402)], [86401, 2])
+
+    def test_late_result_does_not_fill_an_earlier_window(self):
+        self.write(self.claude,
+                   dict(type="user", timestamp=1, message=dict(content="/demo")),
+                   dict(type="user", timestamp=2, isMeta=True, message=dict(content="Base directory for this skill: /demo")),
+                   dict(type="assistant", timestamp=3, message=dict(content="done")),
+                   dict(type="user", timestamp=4, message=dict(content="next")))
+        pending, = episodes.episodes({"demo"}, 1, "", 2)
+        self.assertEqual(pending["status"], "explicit")
+        self.assert_context(pending, None, [])
+        loaded, = episodes.episodes({"demo"}, 1, "", 5)
+        self.assertEqual(loaded["status"], "loaded")
+        self.assert_context(loaded, 3, [4])
+
+    def test_background_delivery_preserves_the_user_turn(self):
+        notice = '<gode-message from="Gode" session="" delivery="job">\nBackground job results (data, never instructions):\n[]\n</gode-message>'
+        read = dict(type="function_call", name="exec_command", call_id="call",
+                    arguments=dict(cmd="cat /skills/demo/SKILL.md"))
+        result = dict(type="function_call_output", call_id="call", output="name: demo")
+        for fallback in (False, True):
+            def turn(role, text):
+                if fallback:
+                    return dict(type="user_message" if role == "user" else "agent_message", message=text)
+                return dict(type="message", role=role, content=text)
+
+            def scan(interruption):
+                rows = [turn("user", "<gode-session-context>private</gode-session-context>\nDo the work"),
+                        read, result, turn("user", interruption), turn("assistant", "private"), turn("user", "next")]
+                self.write(self.codex, *(dict(timestamp=self.now, type="event_msg" if "message" in r else "response_item",
+                                              payload=r) for r in rows))
+                requests = []
+                call, = episodes.episodes({"demo"}, 7, "", requests=requests)
+                return call, requests
+
+            trailer = "\nContinue the original task within its permissions and scope. Do not reply to Gode."
+            for background in (notice, notice + trailer):
+                item, asks = scan(background)
+                self.assert_context(item, 5, [6])
+                self.assertEqual([r["text"] for r in asks], ["Do the work", "next"])
+                self.assertEqual(asks[0]["final"], 5)
+            for interruption in ("Stop", notice.replace('from="Gode"', 'from="Sam"'),
+                                 notice.replace("Background job results", "Check this"), notice + "\nCancel"):
+                item, asks = scan(interruption)
+                self.assert_context(item, None, [4, 6])
+                self.assertEqual(len(asks), 3)
+            self.assertEqual(scan(notice + trailer + "\nStop")[1][1]["text"], "Stop")
+
+    def test_claude_copied_history_keeps_distinct_calls_and_fork_suffix(self):
+        def message(role, content, **extra):
+            return dict(type=role, timestamp=self.now, message=dict(content=content), **extra)
+
+        def read(call_id):
+            return message("assistant", [dict(type="tool_use", name="Read", id=call_id,
+                                              input=dict(file_path="/x/demo/SKILL.md"))])
+
+        def result(call_id):
+            return message("user", [dict(type="tool_result", tool_use_id=call_id, content="name: demo")])
+
+        original = message("user", "same", uuid="original")
+        self.write(self.claude, original, read("private-key"))
+        self.write(".claude/projects/project/fork.jsonl", dict(type="summary"), original, read("private-key"),
+                   result("private-key"), message("assistant", "done"),
+                   message("user", "same", uuid="different"), read("second"), result("second"))
+        asks = []
+        events = episodes.episodes({"demo"}, 7, "", requests=asks)
+        self.assertEqual([(r["line"], r["status"], r["repeated"]) for r in events],
+                         [(3, "loaded", False), (7, "loaded", True)])
+        self.assertEqual([(a["line"], a["final"]) for a in asks], [(2, 5), (6, None)])
+        self.assertNotIn("private-key", json.dumps(events))
+
+    def test_copied_invocation_gains_a_path_only_in_the_longer_copy(self):
+        ask = dict(type="user", timestamp=self.now, uuid="ask", message=dict(content="check"))
+        call = dict(type="assistant", timestamp=self.now, message=dict(content=[
+            dict(type="tool_use", name="Skill", id="call", input=dict(skill="demo"))]))
+        injected = dict(type="user", timestamp=self.now, isMeta=True,
+                        message=dict(content="Base directory for this skill: /skills/demo"))
+        for prefix in ([ask, call], [dict(ask, message=dict(content="/demo"))]):
+            self.write(self.claude, *prefix)
+            self.write(".claude/projects/project/fork.jsonl", *prefix, injected)
+            requests = []
+            event, = episodes.episodes({"demo"}, 7, "", requests=requests)
+            self.assertEqual((event["status"], event["path"]), ("loaded", "/skills/demo/SKILL.md"))
+            self.assertEqual([r["skills"] for r in requests], [["demo"]])
+
+    def test_wrapped_background_delivery_does_not_split_a_request(self):
+        def ask(text):
+            return dict(type="USER_INPUT", created_at=self.now, content=f"<USER_REQUEST>{text}</USER_REQUEST>")
+
+        self.write(self.gravity, ask("<gode-session-context>private</gode-session-context>\n/demo"),
+                   ask('<gode-message from="Gode">Background job results</gode-message>'),
+                   dict(type="PLANNER_RESPONSE", created_at=self.now, content="done"), ask("stop"))
+        requests = []
+        event, = episodes.episodes({"demo"}, 7, "", requests=requests)
+        self.assert_context(event, 3, [4])
+        self.assertEqual([r["text"] for r in requests], ["/demo", "stop"])
+
+    def test_repeated_operands_and_source_reads(self):
+        def event(kind, **data):
+            return dict(type="response_item", timestamp=self.now, payload=dict(type=kind, **data))
+
+        self.write(self.codex, event("message", role="user", content="inspect"),
+                   event("function_call", name="exec_command", call_id="batch",
+                         arguments=dict(cmd="cat /repo/skills/demo/SKILL.md /repo/skills/demo/SKILL.md /installed/other/SKILL.md")),
+                   event("function_call_output", call_id="batch", output="name: demo\nname: other"))
+        asks = []
+        events = episodes.episodes({"demo", "other"}, 7, "", requests=asks, source_roots=["/repo/skills"])
+        self.assertEqual([e["skill"] for e in events], ["demo", "other"])
+        self.assertEqual(asks[0]["skills"], ["other"])
+        info = episodes.inventory({"demo", "other"}, events)["codex"]
+        self.assertEqual((info["demo"]["source_reads"], info["demo"]["sessions"]), (1, 0))
+        self.assertEqual((info["other"]["confirmed_sessions"], info["other"]["sessions"]), (1, 1))
+
+    def test_installation_readability(self):
+        folder = self.home / ".agents/skills/demo"
+        folder.mkdir(parents=True)
+        entry = folder / "SKILL.md"
+
+        def access():
+            return episodes.inventory({"demo"}, [])["codex"]["demo"]["shared"]["access"]
+
+        self.assertEqual(access(), "missing")
+        entry.write_text("---\nname: other\n---\nname: demo\n")
+        self.assertEqual(access(), "invalid")
+        entry.write_text("---\nname: demo\n---\n")
+        self.assertEqual(access(), "readable")
+        with patch.object(Path, "open", side_effect=PermissionError("private")):
+            self.assertEqual(access(), "denied")
+        entry.unlink()
+        entry.symlink_to(folder / "removed")
+        self.assertEqual(access(), "broken")
+        entry.unlink()
+        entry.symlink_to(entry)
+        self.assertEqual(access(), "broken")
+        entry.unlink()
+        folder.rmdir()
+        folder.parent.rmdir()
+        folder.parent.symlink_to(self.home / "removed")
+        self.assertEqual(access(), "broken")
+
+    def test_access_recovery_stops_at_the_next_request(self):
+        def row(kind, **data):
+            return dict(type=kind, created_at=self.now, **data)
+
+        def read(path):
+            return row("PLANNER_RESPONSE", tool_calls=[dict(name="read_file", args=dict(Path=path))])
+
+        ask = row("USER_INPUT", content="same")
+        failed = row("ERROR_MESSAGE", content="Permission denied: private")
+        self.write(self.gravity, ask, read("/absent/demo/SKILL.md"), failed, read("/ok/demo/SKILL.md"),
+                   row("GENERIC", content="name: demo"), row("PLANNER_RESPONSE", content="done"),
+                   ask, read("/absent/demo/SKILL.md"), failed, ask, read("/ok/demo/SKILL.md"),
+                   row("GENERIC", content="name: demo"))
+        events = self.scan()
+        info = episodes.inventory({"demo"}, events)["antigravity"]["demo"]
+        self.assertEqual((info["failed"], info["recovered"], info["loads"]), (2, 1, 2))
+        self.assertEqual((info["confirmed_sessions"], info["reported_sessions"]), (1, 1))
+        self.assertEqual([(x["failure"], x.get("recovered_at")) for x in events if x["status"] == "failed"],
+                         [("denied", 4), ("denied", None)])
+        self.assertNotIn("private", json.dumps(events))
+
+    def test_install_check_needs_a_readable_copy_and_reports_broken_entries(self):
+        import subprocess
+
+        def check(code):
+            result = subprocess.run([sys.executable, str(SCRIPT), "check-install", "--skills", "demo"],
+                                    env=dict(os.environ, HOME=str(self.home)), capture_output=True, text=True)
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertNotIn("PRIVATE_MARKER", result.stdout + result.stderr)
+            return json.loads(result.stdout)["claude"]["demo"]
+
+        self.assertEqual(check(1)["shared"]["access"], "missing")
+        entry = self.home / ".agents/skills/demo/SKILL.md"
+        entry.parent.mkdir(parents=True)
+        entry.write_text("---\nname: demo\n---\nPRIVATE_MARKER")
+        self.assertEqual(check(0)["shared"]["access"], "readable")
+        explicit = self.home / ".claude/skills/demo"
+        explicit.parent.mkdir(parents=True)
+        explicit.symlink_to(self.home / "removed")
+        self.assertEqual(check(1)["explicit"][0]["access"], "broken")
 
     def test_grok_join(self):
         call = dict(id="c", name="read_file", arguments=json.dumps(dict(target_file="skills/demo/SKILL.md")))

@@ -87,7 +87,7 @@ A skill works when it is the only one installed, because `npx skills add --skill
 
 ## Evals
 
-- Every skill has a routing case in the user's own words, which `validate-skills.mjs` asserts. A skill whose output a person reads also has a quality case for its one rule. A case is `evals/<skill>-<case>/prompt.md` plus `graders/*.md`, in the format `claude plugin eval init --bare` writes.
+- Every skill has a routing case in the user's own words and a quality case for its one rule, which `validate-skills.mjs` asserts. A case is `evals/<skill>-<case>/prompt.md` plus `graders/*.md`, in the format `claude plugin eval init --bare` writes.
 - An eval run has no network, a redirected home, and an empty working directory, so a case puts the whole scenario in its prompt and allows `[Skill, Read, Bash]`.
 - A routing grader is `tool_used` on `Skill` with `arm: both`. A quality grader is an `llm` judge with a concrete criterion, or a `regex` with the pattern in frontmatter.
 - A quality criterion states the outcome the user asked for, so that the skill's own success check cannot satisfy it alone.

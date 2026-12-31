@@ -1,6 +1,7 @@
 """Collect timestamped skill use without printing transcript text."""
 import argparse
 import ast
+import errno
 import glob
 import hashlib
 import json
@@ -10,6 +11,7 @@ import re
 import shlex
 import socket
 import sqlite3
+import stat
 import subprocess
 import sys
 import time
@@ -272,6 +274,9 @@ def record_result(group, result, number):
         path_error = target and re.search(rf'(?im)(?:^|[\s"\x27]){re.escape(target)}: (?:no such file|permission denied)', text)
         if item["status"] == "failed" or path_error or (error and not header and len(group) == 1):
             item["status"] = "failed"
+            reason = (path_error[0] if path_error else text).lower()
+            item["failure"] = ("denied" if "permission denied" in reason else
+                               "missing" if "no such file" in reason else "error")
         elif skill in names:
             item["status"] = "loaded"
 
@@ -301,7 +306,22 @@ def report_undated(location, missing, gaps):
     print(warning, file=sys.stderr)
 
 
-def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, source=None, session=None, gaps=None):
+def request_text(content):
+    text = text_of(content).strip()
+    if text.startswith("Gode workspace session in project"):
+        text = text.partition("\n")[2].strip()
+    if text.startswith("<gode-session-context>") and "</gode-session-context>" in text:
+        text = text.partition("</gode-session-context>")[2].strip()
+    if text.startswith("<gode-message "):
+        message, end, tail = text.partition("</gode-message>")
+        if end and re.match(r"""<gode-message\b[^>]*\sfrom=["']Gode["'][^>]*>\s*Background job results\b""", message):
+            tail = tail.strip()
+            return re.sub(r"^Continue the original task within its permissions [^\n]*? Do not reply to Gode\.", "", tail).strip()
+    return text
+
+
+def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, source=None, session=None, gaps=None,
+            source_roots=()):
     missing = set()
     mode = "subagent" if "subagents" in path.parts else "parent"
     rollout = path.name.removesuffix(".zst")
@@ -345,11 +365,15 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
             cwd = data["cwd"]
         if data.get("is_eval") or data.get("source") == "eval" or re.search(r"(?:^|/)(?:plugin-evals?|claude-evals?|evals?)(?:/|$)", cwd):
             return []
+        if stamp is not None and stamp >= until:
+            continue
         if kind == "event_msg":
             if data.get("type") == "user_message":
-                fallback_users.append(number)
-                if requests is not None:
-                    asks[number] = (stamp, data.get("message", ""))
+                text = request_text(data.get("message", ""))
+                if text:
+                    fallback_users.append(number)
+                    if requests is not None:
+                        asks[number] = (stamp, text, None)
             elif data.get("type") == "agent_message" and data.get("phase") != "commentary":
                 fallback_reports.append(number)
             continue
@@ -371,13 +395,14 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
                         continue
                     turn_time = next(turn_times, None)
                     stamp = stamp or turn_time
+                    if stamp is not None and stamp >= until:
+                        continue
                     text = text.removeprefix("<user_query>").removesuffix("</user_query>").strip()
                 if harness == "antigravity":
                     text = text.partition("</USER_REQUEST>")[0].removeprefix("<USER_REQUEST>").strip()
                     if text.startswith("Content of gode://session-context:"):
                         text = text.rsplit("\n…\n", 1)[-1].strip()
-                if text.startswith("Gode workspace session in project"):
-                    text = text.partition("\n")[2].strip()
+                text = request_text(text)
                 if not users and re.match(r"(?i)^(?:devin-role|grok-role|codex-role):\s+\w+.*[|·]", text):
                     mode = "exec"
                 directory = re.search(r"(?m)^Base directory for this skill: ([^\r\n]+)", text) if row.get("isMeta") else None
@@ -393,14 +418,15 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
                 elif text and not row.get("isMeta") and not row.get("synthetic_reason") and not text.startswith(("<system-reminder", "# AGENTS.md instructions", "<environment_context>", "<task-notification", "<subagent_notification", "<turn_aborted", "<local-command", "<skill>", "This session is being continued")):
                     users.append(number)
                     if requests is not None:
-                        asks[number] = (stamp, text)
+                        asks[number] = (stamp, text, row.get("uuid"))
                     command = re.match(r"(?:<command-message>[^<]+</command-message>\s*)?(?:<command-name>/?([\w:-]+)</command-name>|[/$]([\w:-]+)(?=\s|$))", text)
                     if command:
                         name = (command[1] or command[2]).split(":")[-1]
                         if name in skills and stamp is None:
                             missing.add(number)
                         elif name in skills and cutoff <= stamp < until:
-                            calls.append(dict(line=number, skill=name, kind="command", path=None, timestamp=stamp, status="explicit"))
+                            calls.append(dict(line=number, skill=name, kind="command", path=None, timestamp=stamp,
+                                              status="explicit", event_id=row.get("uuid")))
         elif role in ("assistant", "PLANNER_RESPONSE"):
             tools = [b for b in blocks if b.get("type") == "tool_use"] + (message.get("tool_calls") or [])
             if not tools and text_of(content).strip() and message.get("phase") != "commentary":
@@ -418,12 +444,14 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
             when = when if when is not None else stamp
             group = []
             if when is None or cutoff <= when < until:
-                for name, action, target in targets({"name": role, **tool}, skills, cwd):
+                for name, action, target in dict.fromkeys(targets({"name": role, **tool}, skills, cwd)):
                     if when is None:
                         missing.add(number)
                         continue
-                    item = dict(line=number, skill=name, kind=action, path=target, timestamp=when,
+                    item = dict(line=number, skill=name, kind=action, path=target, timestamp=when, event_id=key or row.get("uuid"),
                                 status="failed" if outcome in ("error", "failed", "cancelled") else "unconfirmed")
+                    if target and os.path.dirname(os.path.dirname(target)) in source_roots:
+                        item["source_read"] = True
                     if event_line:
                         item["event_line"] = event_line
                     calls.append(item)
@@ -443,7 +471,6 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
     location = str(path) if session is None else f"{path}#{session}"
     identity = rollout if harness == "codex" else location
     project = cwd or (path.parent.name if harness == "claude" else "")
-    seen = set()
     by_ask = {}
     size = path.stat().st_size if calls else 0
     for item in calls:
@@ -452,16 +479,13 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
         ask = users[at - 1] if at else None
         following = users[at:at + 3]
         final = last_report(reports, n, following)
-        loaded = item["status"] == "loaded"
         item.update(host=host, harness=harness, file=location, session=identity, size=size, mode=mode,
-                    project=project, ask=ask, final=final, next=following,
-                    repeated=loaded and item["skill"] in seen)
-        by_ask.setdefault(ask, []).append(item)
-        if loaded:
-            seen.add(item["skill"])
+                    project=project, ask=ask, final=final, next=following)
+        if not item.get("source_read"):
+            by_ask.setdefault(ask, []).append(item)
     if requests is not None and mode == "parent":
         for at, n in enumerate(users):
-            stamp, text = asks[n]
+            stamp, text, event_id = asks[n]
             if stamp is None:
                 missing.add(n)
                 continue
@@ -472,7 +496,7 @@ def collect(path, harness, skills, cutoff, exclude, host, until, requests=None, 
             requests.append(dict(host=host, harness=harness, file=location, session=identity, project=project, line=n, timestamp=stamp,
                                  skills=sorted({r["skill"] for r in group if r["status"] in ("explicit", "loaded")}),
                                  attempts=sorted({r["skill"] for r in group}), final=last_report(reports, n, following),
-                                 next=following, text=text))
+                                 next=following, text=text, event_id=event_id))
     report_undated(location, missing, gaps)
     return calls
 
@@ -554,12 +578,13 @@ def opencode_rows(sid, cwd, parent, n, t, role, parts, text):
         yield sid, n, result
 
 
-def episodes(skills, days, exclude, until=None, requests=None, gaps=None):
+def episodes(skills, days, exclude, until=None, requests=None, gaps=None, source_roots=()):
     host = socket.gethostname().split(".")[0]
     until = time.time() if until is None else until
     cutoff = until - days * 86400
     found = []
     transcripts = set()
+    source_roots = {os.path.abspath(os.path.expanduser(root)) for root in source_roots}
     for harness, patterns in STORES.items():
         for pattern in patterns:
             for path in Path(HOME).glob(pattern):
@@ -575,7 +600,7 @@ def episodes(skills, days, exclude, until=None, requests=None, gaps=None):
                         for n, event in rows(path):
                             sid = event.get("sessionId")
                             t = timestamp(event)
-                            text = event.get("display")
+                            text = request_text(event.get("display"))
                             if (not isinstance(sid, str) or not sid or sid in transcripts or (exclude and exclude in sid)
                                     or not isinstance(text, str) or not text.strip()):
                                 continue
@@ -596,9 +621,11 @@ def episodes(skills, days, exclude, until=None, requests=None, gaps=None):
                                 if exclude and exclude in sid:
                                     continue
                                 events = ((n, event) for _, n, event in group)
-                                found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests, events, sid, gaps))
+                                found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests,
+                                                     events, sid, gaps, source_roots))
                     else:
-                        found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests, gaps=gaps))
+                        found.extend(collect(path, harness, skills, cutoff, exclude, host, until, requests,
+                                             gaps=gaps, source_roots=source_roots))
                 except (OSError, sqlite3.Error) as error:
                     category = "database unreadable" if isinstance(error, sqlite3.Error) else "archive or file unreadable"
                     warning = f"Cannot read {path} ({category})"
@@ -611,27 +638,47 @@ def episodes(skills, days, exclude, until=None, requests=None, gaps=None):
 
 
 def reconcile_rollouts(records):
-    # An archive may extend a shorter active copy. Keep distinct events and their original locators.
+    # Forks can copy a prefix at different line numbers. Prefer a copy with the result and follow-up.
     unique = {}
-    others = []
-    for item in records:
-        if item["harness"] != "codex":
-            others.append(item)
-            continue
-        key = (item["session"], item["timestamp"], item["line"], item.get("kind"),
-               item.get("skill"), item.get("path"), item.get("text"))
+    for index, item in enumerate(records):
+        event_id = item.pop("event_id", None)
+        target = item.get("path") if item.get("kind") == "read" else None
+        origin = (item["host"], item["harness"], item["timestamp"], item.get("kind"), item.get("skill"), target)
+        if item["harness"] in ("claude", "codex") and isinstance(event_id, str) and event_id:
+            key = (*origin, "id", event_id)
+        elif item["harness"] == "codex":
+            key = (*origin, "line", item["session"], item["line"], item.get("text"))
+        else:
+            key = index
         prior = unique.get(key)
-        if prior is None or (item.get("status") == "loaded", bool(item.get("final")), len(item["next"])) > (
-                prior.get("status") == "loaded", bool(prior.get("final")), len(prior["next"])):
+        if prior is None or evidence(item) > evidence(prior):
             unique[key] = item
     seen = set()
+    failures = {}
     for item in sorted(unique.values(), key=lambda r: (r["timestamp"], r["line"])):
+        if "skill" not in item:
+            continue
+        item["repeated"] = False
+        if item.get("source_read"):
+            continue
+        pair = (item["host"], item["harness"], item["session"], item["skill"])
+        turn = (*pair, item["ask"])
         if item.get("status") == "loaded":
-            pair = (item["session"], item["skill"])
             item["repeated"] = pair in seen
             seen.add(pair)
-        others.append(item)
-    return others
+            for failure in failures.pop(turn, []):
+                failure["recovered_at"] = item["line"]
+        elif item["status"] == "failed":
+            item.setdefault("failure", "error")
+            if item["ask"] is not None:
+                failures.setdefault(turn, []).append(item)
+    return list(unique.values())
+
+
+def evidence(item):
+    return (item.get("status") == "loaded", item.get("status") == "failed",
+            len(item.get("skills", ())), len(item.get("attempts", ())),
+            bool(item.get("final")), len(item["next"]), item.get("mode") == "parent")
 
 
 def folder_hash(folder):
@@ -662,25 +709,61 @@ def roots(harness):
     return [Path(HOME, "." + harness, "skills")]
 
 
-def inventory(skills, records):
-    def location(path):
-        return dict(path=str(path), realpath=os.path.realpath(path) if path.is_file() else None)
+def installation(path):
+    entry = dict(path=str(path), realpath=None)
+    try:
+        if not stat.S_ISREG(path.stat().st_mode):
+            return dict(entry, access="invalid")
+        entry["realpath"] = str(path.resolve(strict=True))
+        with path.open("rb") as stream:
+            lines = stream.read(20480).splitlines()
+        end = lines.index(b"---", 1) if lines and lines[0] == b"---" else 0
+        names = [line[5:].strip().strip(b"\"'") for line in lines[1:end] if line.startswith(b"name:")]
+        access = "readable" if names == [path.parent.name.encode()] else "invalid"
+    except PermissionError:
+        access = "denied"
+    except FileNotFoundError:
+        dangling = any(p.is_symlink() and not p.exists() for p in (path, path.parent, path.parent.parent))
+        access = "broken" if dangling else "missing"
+    except ValueError:
+        access = "invalid"
+    except OSError as error:
+        access = "broken" if error.errno == errno.ELOOP else "unreadable"
+    except RuntimeError:
+        access = "broken"
+    return dict(entry, access=access)
 
+
+def installations(skills):
+    shared = {name: installation(Path(HOME, ".agents/skills", name, "SKILL.md")) for name in sorted(skills)}
     result = {}
     for harness in STORES:
         explicit = roots(harness)
-        result[harness] = {}
-        for name in sorted(skills):
-            shared = location(Path(HOME, ".agents/skills", name, "SKILL.md"))
-            installed = [location(root / name / "SKILL.md") for root in explicit]
-            matches = [r for r in records if r["skill"] == name and r["harness"] == harness]
+        result[harness] = {name: dict(shared=entry, explicit=[installation(root / name / "SKILL.md") for root in explicit])
+                           for name, entry in shared.items()}
+    return result
+
+
+def inventory(skills, records):
+    result = installations(skills)
+    groups = {}
+    for record in records:
+        groups.setdefault((record["harness"], record["skill"]), []).append(record)
+    for harness, entries in result.items():
+        for name, entry in entries.items():
+            group = groups.get((harness, name), [])
+            matches = [r for r in group if not r.get("source_read")]
             loads = [r for r in matches if r["status"] == "loaded"]
             sessions = {r["session"]: r["mode"] for r in matches
                         if r["status"] == "loaded" or (r["kind"] in ("command", "skill") and r["status"] != "failed")}
-            actual = [location(Path(p)) for p in sorted({r["path"] for r in loads if r["path"] and os.path.isabs(r["path"])})]
-            paths = {entry["realpath"] for entry in [shared, *installed, *actual] if entry["realpath"]}
-            result[harness][name] = dict(
-                shared=shared, explicit=installed, loaded_paths=actual, path_mismatch=len(paths) > 1,
+            actual = [dict(path=p, realpath=os.path.realpath(p) if os.path.isfile(p) else None)
+                      for p in sorted({r["path"] for r in loads if r["path"] and os.path.isabs(r["path"])})]
+            paths = {loc["realpath"] for loc in [entry["shared"], *entry["explicit"], *actual] if loc["realpath"]}
+            entry.update(
+                loaded_paths=actual, path_mismatch=len(paths) > 1, source_reads=len(group) - len(matches),
+                confirmed_sessions=len({r["session"] for r in loads}),
+                reported_sessions=len({r["session"] for r in loads if r["final"] is not None}),
+                recovered=sum("recovered_at" in r for r in matches),
                 sessions=len(sessions), by_mode={mode: sum(m == mode for m in sessions.values())
                                                  for mode in ("parent", "exec", "subagent")},
                 explicit_calls=sum(r["kind"] in ("command", "skill") for r in matches),
@@ -707,9 +790,12 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("hashes").add_argument("roots", nargs="*")
-    for name in ("episodes", "inventory"):
+    for name in ("episodes", "inventory", "check-install"):
         command = commands.add_parser(name)
         command.add_argument("--skills", required=True)
+        if name == "check-install":
+            continue
+        command.add_argument("--source-root", action="append", default=[], help="Skill source directory to separate from usage")
         command.add_argument("--days", type=float, default=7)
         command.add_argument("--until", type=float, default=time.time(), help="Exclusive Unix timestamp shared across hosts")
         command.add_argument("--exclude", default="")
@@ -723,11 +809,20 @@ def main(argv):
         skills = {s.strip() for s in args.skills.split(",") if s.strip()}
         if not skills or any(not re.fullmatch(r"[\w-]+", s) for s in skills):
             parser.error("Expected comma-separated skill names")
+        if args.command == "check-install":
+            entries = installations(skills)
+            json.dump(entries, sys.stdout)
+            for name in skills:
+                states = {loc["access"] for group in entries.values()
+                          for loc in [group[name]["shared"], *group[name]["explicit"]]}
+                if "readable" not in states or states - {"missing", "readable"}:
+                    return 1
+            return 0
         if not math.isfinite(args.days) or args.days <= 0 or not math.isfinite(args.until):
             parser.error("Expected a positive duration and a finite end timestamp")
         requests = [] if args.command == "inventory" else None
         gaps = []
-        result = episodes(skills, args.days, args.exclude, args.until, requests, gaps)
+        result = episodes(skills, args.days, args.exclude, args.until, requests, gaps, args.source_root)
         if args.command == "inventory":
             result = dict(until=args.until, since=args.until - args.days * 86400,
                           inventory=inventory(skills, result), episodes=result,

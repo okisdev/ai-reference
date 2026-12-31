@@ -2,6 +2,18 @@
 
 All notable changes to this collection. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match `.claude-plugin/plugin.json`. Changes before 0.0.41 live in the merged pull requests.
 
+## [0.0.75] (2027-01-01)
+
+### Added
+
+- distill-session checks installed skill headers with `check-install` and separates reads from a collection under maintenance with `--source-root`.
+- every skill needs a routing case and a quality case. new cases cover the final delivery of an executed plan, patched dependencies and missing icons.
+
+### Fixed
+
+- distill-session keeps background results with the original request, counts copied calls once across forks and ignores results that arrived after the cutoff. it distinguishes a failed read from a successful retry in the same request.
+- execute-plan keeps replaced and excluded items in the final reply. read-source separates a library's return value from its effect in the application. find-icon names the checks a proposed icon still needs.
+
 ## [0.0.74] (2026-12-27)
 
 ### Added

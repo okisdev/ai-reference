@@ -4,7 +4,7 @@ Agent skills published through `npx skills` and as a Claude Code plugin; README.
 
 ## Commands
 
-- `npm install --no-save js-yaml && node scripts/validate-skills.mjs`: asserts frontmatter, the 20 KiB `SKILL.md` cap, probe parameters, step length and incident clauses, a routing case per skill, script and dash rules in `skills/` and `evals/` markdown, the `plugin.json` and README listings, and standing alone; run it before shipping any change, and CI runs it on every PR touching skills or evals.
+- `npm install --no-save js-yaml && node scripts/validate-skills.mjs`: asserts frontmatter, the 20 KiB `SKILL.md` cap, probe parameters, step length and incident clauses, routing and quality cases per skill, script and dash rules in `skills/` and `evals/` markdown, the `plugin.json` and README listings, and standing alone; run it before shipping any change, and CI runs it on every PR touching skills or evals.
 - `python3 scripts/check-probes.py`: runs every Context probe in an empty directory and a repository without a remote, under bash and zsh (zsh must be installed); it passes before shipping.
 - Before shipping, run `claude plugin eval . --trust-plugin --allow-tools Bash --no-publish --judge-model sonnet --case '<case>'` for changed cases and the quality cases of affected rules across the whole PR, because a version bump alone says nothing about affected behavior.
 - When a description changes, include its routing case and neighboring routes it could steal.
