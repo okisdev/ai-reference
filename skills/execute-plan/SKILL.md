@@ -23,7 +23,7 @@ description: Carry out every item of an agreed multi-step plan, check whether th
    - Apply a later substitution only to what it replaces.
    - If a source is missing, name the gap and withhold a complete verdict.
 
-4. **Write the ledger as a Markdown table,** in both files and replies. Copy both lines below, then add one line per independently testable obligation. Leave a blank line around the table, keep it outside code fences, and escape literal pipes as `\|` inside cells, because the ledger otherwise does not render as a table.
+4. **Write the ledger as a Markdown table.** Copy both lines below, then add one line per independently testable obligation. Leave a blank line around the table, keep it outside code fences, and escape literal pipes as `\|` inside cells, because the ledger otherwise does not render as a table.
 
    | ID | Source | Acceptance | Depends on | Owner | Status | Evidence or next action |
    | --- | --- | --- | --- | --- | --- | --- |
@@ -52,4 +52,5 @@ description: Carry out every item of an agreed multi-step plan, check whether th
     - Fix authorized defects regardless of priority, then repeat each affected check and the integrated comparison on the corrected tree, until none remains in scope or a concrete blocker prevents progress.
     - Record evidence for dismissed findings, and list new requests that await authority separately.
 
-11. **Report complete only when every active row has current proof.** Otherwise lead with what remains, distinguish failures from missing evidence, and give the blocker, owner, and smallest next action per open ID. In execution mode, keep going while authorized work remains.
+11. **Close out from the ledger.** In execution mode, keep going while authorized work remains. Report complete only when every active row has current proof. Otherwise lead with what remains, distinguish failures from missing evidence, and give the blocker, owner, and smallest next action per open ID.
+    - Include the seven columns from step 4 in the final reply even when a checkpoint is saved elsewhere. Compare the reply's IDs with the ledger before sending, including replaced and excluded rows, because a shorter recap can silently drop a decision.
