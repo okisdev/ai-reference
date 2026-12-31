@@ -27,7 +27,7 @@ node_modules directory: !`test -d node_modules && echo "present" || echo "(none)
    | What changed upstream since our version, and do we need to change anything? | Drift, step 6 |
 
 3. **L0, installed.** Read the version in `node_modules/<pkg>/package.json`, then the type declarations and JS it ships. This rung decides what the project can import and typecheck, and no upstream read overrides it.
-   - When the project patches the dependency (`patchedDependencies`, a `patches/` directory), the patched file decides the behavior.
+   - When the project patches the dependency (`patchedDependencies`, a `patches/` directory), follow the active export to the patched file. Reconcile conflicting results against that file, the original release and any other ref the user supplied.
    - For a worktree without `node_modules`, an installed CLI, a Rust crate, or a Maven or AAR artifact, [references/rungs.md](references/rungs.md) says where the installed copy is.
 4. **L1, published artifact.** In a scratch directory outside the repository, run `npm pack <pkg>@<ver> --ignore-scripts`, extract it, and search the result. To find when a behavior changed, compare a short list of versions.
 5. **L2, upstream source.** Read the package's repository at the release tag of the target version, with the commands in [references/rungs.md](references/rungs.md). Always pin the ref, because the default branch describes a future version. Code does not explain its own intent: for a why question, read the commits, PRs, and issues that touched the lines, and where they are silent, report the intent as unknown.
@@ -36,4 +36,4 @@ node_modules directory: !`test -d node_modules && echo "present" || echo "(none)
    - List every changed flag, option, schema, event, model id, and exported symbol, and grep our integration surface for each.
    - Classify each one as breaking (we use it and it changed), adoptable (new and useful to us), or irrelevant, with the upstream ref and our `file:line`.
 7. **Run what reading cannot settle.** Write a scratch script that imports the installed package and makes the call. For a CLI, drive the installed binary through the project's own integration path, because a source read covers only the layer it read. When neither can run, report the claim as unproven.
-8. **Report the answer first**, then the rung, the exact version or ref, and the file and line that settle it.
+8. **Report the answer first**, then the rung, the exact version or ref, and the file and line that settle it. Separate the library's return value from its effect in the application when the caller has not been traced, because a consumer can replace or ignore that value.
