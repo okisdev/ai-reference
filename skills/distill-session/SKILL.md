@@ -25,9 +25,12 @@ Other stores: !`out=""; test -d ~/.codex/sessions || test -d ~/.codex/archived_s
    ssh <host> python3 - inventory ... < <script>
    ```
 
-   `--exclude` takes this session's id. Pass `--match <phrase>` once per literal phrase to look for, in the user's own language; each entry in `requests` lists the zero-based indexes of the phrases it matched. `group` IDs mark exact repeats on one host only. `gaps` lists what could not be read.
+   - `--exclude` takes this session's id. Pass `--match <phrase>` once per literal phrase in the user's own language. Each request lists the matching indexes starting at zero. Group IDs mark exact repeats on one host only. Check `gaps` for missing evidence.
+   - Pass `--source-root <repo>/skills` for each collection being maintained on that machine. The inventory separates direct reads under those roots from usage. Inspect their locators for genuine use from a checkout and check installed reads for authoring work.
 
 3. **Check which copy of each skill ran.** On each machine, compare `episodes.py hashes` with `episodes.py hashes <repo>/skills`, and compare the inventory's `shared`, `explicit`, and `loaded_paths` entries. Check a copy that differs against known versions before calling it a hand edit, and never overwrite it unreviewed.
+   - After installation, run `python3 <this skill's directory>/scripts/episodes.py check-install --skills <comma-separated names>` without scanning conversations. Interpret `access` per path. A missing optional entry can coexist with a readable shared copy.
+   - Confirm the skill name from the first lines returned by the affected client's own file reader, because it may refuse a file the shell can read. Record denials and empty responses even on a successful exit. Keep permissions unchanged.
 
 4. **Size the scan** and tell the user in one line, for example `9 transcripts, 14 MB, 2 batches, about 10 minutes` (about 5 transcripts per batch). Run `date` at the start of each step, and tell the user what is left when one runs past twice its share.
 
@@ -37,8 +40,9 @@ Other stores: !`out=""; test -d ~/.codex/sessions || test -d ~/.codex/archived_s
    - When a skill's goal must hold after it runs (`normalize-md`, `clean-memory`), also measure that property on the trees its runs touched (`measure.py --since`, `check.py --dir`), because a transcript shows the run and not the week after.
 
 6. **Count use and group requests.**
-   - Count each host, harness, session, and skill once per period, when the skill was explicitly invoked or successfully loaded. Report repeats, failed attempts, and unknown results separately.
-   - A listing, a mention, a failed path, or a read with no matching result does not prove a load, and a load does not prove a completed task. A read made to author or maintain a skill is not use of it.
+   - Count each host, harness, session, and skill once per period, when the skill was explicitly invoked or successfully loaded. Separate confirmed loads from invocation alone. Report repeats, failed attempts, recovery within the same request, and unknown results separately.
+   - Exclude listings, mentions, maintenance reads and reads without a matching result. Use `failure` and `recovered_at` to trace a failed attempt to a confirmed load. Check the user's goal independently of the load and the report at `final`.
+   - Count a copied event once across forks and archives. Keep background deliveries inside the current request and preserve a person's interruption even when it arrives alongside a delivery.
    - Cluster requests by intended outcome across wording, sessions, dates, and projects. Repeated corrections in one thread are one episode, and copies of a request sent by a routine or another worker are not separate asks.
    - Look for unserved requests, failures that recur after a load, and skills that overlap. A turn with no observed load may reuse instructions loaded earlier, so check the prior context before calling it a gap.
 
