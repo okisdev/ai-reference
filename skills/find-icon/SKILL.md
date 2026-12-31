@@ -36,7 +36,7 @@ Installed lucide-react version: !`node -e "console.log(require('lucide-react/pac
    - A slot that accepts both local and lucide icons is typed `React.ComponentType<{ className?: string }>`, not `LucideIcon`.
    - When no canonical mark exists anywhere, say so and reuse the closest parent brand's glyph or a neutral placeholder.
 5. **Verify** with the repository's typecheck (`npx tsc --noEmit` when it has no narrower script), because esbuild-based builds let a missing icon through. Then run the build, and render the result when a dev server and browser tooling are available.
-6. **Report** a table with one row per target: target, source, icon identifier, and delivery form. Add a one-line rationale for each UI concept pick.
+6. **Report** a table with one row per target: target, source, icon identifier, and delivery form. Add a one-line rationale for each UI concept pick. For a proposal, name the checks that will prove the imports and rendering when the implementation is available.
 
 ### Rules
 
